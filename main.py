@@ -280,7 +280,7 @@ class MainWindow(QMainWindow):
             QPushButton#power:hover { border-color:#b0ffc1; background:qradialgradient(cx:.5,cy:.43,r:.78,stop:0 #216238,stop:.48 #10321c,stop:.82 #07140c,stop:1 #030806); }
             QPushButton#power:pressed { background:#0b2113; }
             QPushButton#power:disabled { color:#7e9184; border-color:#385642; }
-            QPushButton#mode { text-align:left; background:rgba(7,14,10,248); color:#edf5ef; border:1px solid rgba(52,73,59,220); border-radius:14px; padding:8px 11px; font-size:12px; font-weight:700; min-height:52px; }
+            QPushButton#mode { text-align:left; background:rgba(5,14,8,252); color:#f4fff6; border:1px solid rgba(75,116,84,235); border-radius:14px; padding:11px 14px; font-size:15px; font-weight:750; min-height:62px; }
             QPushButton#mode:hover { border-color:#4eaa68; background:rgba(12,28,17,238); }
             QPushButton#mode:checked { background:rgba(10,34,17,245); border:2px solid #61ed83; color:#fff; }
             QPushButton#social { background:rgba(7,14,10,228); color:#f1f8f2; border:1px solid #263b2d; border-radius:13px; padding:11px; font-size:14px; font-weight:800; }
@@ -337,38 +337,10 @@ class MainWindow(QMainWindow):
         center.setSpacing(10)
         center.addStretch(1)
         self.power = ProtectionButton()
-        self.power.setText("START\nPROTECTION")
-        self.power.clicked.connect(self.toggle)
-        center.addWidget(self.power, 0, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
-        self.center_status = QLabel("DPI PROTECTION  ·  NO VPN")
-        self.center_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.center_status.setStyleSheet("color:#69e98e;font-size:11px;font-weight:850;letter-spacing:1.2px;")
-        center.addWidget(self.center_status)
-        center.addStretch(1)
-        content.addLayout(center,38)
-
-        right = QVBoxLayout()
-        right.setSpacing(10)
-        strategy_card = QFrame()
-        strategy_card.setObjectName("panel")
-        sc = QVBoxLayout(strategy_card)
-        sc.setContentsMargins(15,15,15,15)
-        sc.setSpacing(8)
-        st = QLabel("☷  PROTECTION MODE")
-        st.setObjectName("section")
-        sc.addWidget(st)
-        self.strategy = QComboBox()
-        self.strategy.addItem("Automatic strategy selection", "auto")
-        self._load_strategies()
-        self.mode_buttons = {}
-        for key, title, detail in (
-            ("stealth", "◉   ⚡   Stealth Mode", "Automatically finds a working strategy"),
-            ("custom", "◯   ⚙   Custom Mode", "Choose a connection profile manually"),
-        ):
-            btn = QPushButton(title + "\\n" + detail)
+        self.power.setText("START\n            # Use a real newline; a literal backslash-n was previously shown in the UI.\n            btn = QPushButton(title + "\\n" + detail)\n" + detail)
             btn.setObjectName("mode")
             btn.setCheckable(True)
-            btn.setFixedHeight(68)
+            btn.setFixedHeight(82)
             btn.clicked.connect(lambda checked=False, mode=key: self._select_visual_strategy(mode))
             self.mode_buttons[key] = btn
             sc.addWidget(btn)
