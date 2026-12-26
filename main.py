@@ -288,6 +288,7 @@ class MainWindow(QMainWindow):
                 self._check_due = time.monotonic() + 5
             elif time.monotonic() > self._startup_deadline:
                 self._starting = False
+                self._stop_own_processes()
                 if self._auto_mode:
                     self._start_next_auto()
                 else:
