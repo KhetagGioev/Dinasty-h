@@ -220,13 +220,13 @@ class MainWindow(QMainWindow):
         portrait_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         portrait_label.setMinimumSize(250, 190)
         portrait_label.setMaximumHeight(225)
-        portrait = QPixmap(str(self.root / "assets" / "portrait.jpg"))
+        portrait = QPixmap(str(self.root / "assets" / "bath_card.jpg"))
         if not portrait.isNull():
             portrait_label.setPixmap(portrait.scaled(
                 350, 220, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                 Qt.TransformationMode.SmoothTransformation
             ))
-        portrait_label.setStyleSheet("background:#0b120d;border-radius:18px;")
+        portrait_label.setStyleSheet("background:transparent;border:0;")
         photo_grid.addWidget(portrait_label,0,0)
         self.status_card = QFrame()
         self.status_card.setObjectName("panel")
@@ -253,18 +253,18 @@ class MainWindow(QMainWindow):
 
         meme_panel = QFrame()
         meme_panel.setObjectName("memePanel")
-        meme_panel.setStyleSheet("QFrame#memePanel { background:transparent; border:0; }")
+        meme_panel.setStyleSheet("QFrame#memePanel { background:rgba(5,12,8,155); border:1px solid rgba(75,126,88,105); border-radius:18px; }")
         meme_layout = QVBoxLayout(meme_panel)
-        meme_layout.setContentsMargins(4,4,4,4)
+        meme_layout.setContentsMargins(8,4,8,4)
         self.meme_art = QLabel()
         self.meme_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.meme_art.setMinimumHeight(125)
         self.meme_art.setMaximumHeight(175)
-        meme = QPixmap(str(self.root / "assets" / "nah_id_feed.jpg"))
+        meme = QPixmap(str(self.root / "assets" / "meme_card.jpg"))
         self.meme_art.setScaledContents(False)
         if not meme.isNull():
             self.meme_art.setPixmap(meme.scaled(
-                285, 170, Qt.AspectRatioMode.KeepAspectRatio,
+                184, 174, Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation
             ))
         self.meme_art.setStyleSheet("background:transparent;border:0;")

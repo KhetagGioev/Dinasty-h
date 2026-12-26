@@ -10,6 +10,7 @@ py -3.11 -m PyInstaller --noconfirm --clean --windowed --onedir --uac-admin --na
 
 New-Item -ItemType Directory -Force (Join-Path $Root "dist\Dinasty-h\engine") | Out-Null
 Copy-Item (Join-Path $Root "engine\*") (Join-Path $Root "dist\Dinasty-h\engine") -Recurse -Force
+Copy-Item (Join-Path $Root "assets") (Join-Path $Root "dist\Dinasty-h\assets") -Recurse -Force
 Copy-Item (Join-Path $Root "THIRD_PARTY_NOTICES.txt") (Join-Path $Root "dist\Dinasty-h\THIRD_PARTY_NOTICES.txt") -Force
 $Iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
 if (!(Test-Path $Iscc)) { $Iscc = "iscc" }
