@@ -18,6 +18,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
+      - name: Check Python syntax
+        run: python -m compileall -q .
       - name: Build executable
         run: pyinstaller --noconfirm --clean --windowed --name Dinasty-h main.py
       - name: Upload build artifact
