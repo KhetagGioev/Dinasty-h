@@ -335,7 +335,7 @@ class MainWindow(QMainWindow):
         st.setObjectName("section")
         sc.addWidget(st)
         self.strategy = QComboBox()
-        self.strategy.addItem("Select a strategy…", None)
+        self.strategy.addItem("Automatic strategy selection", "auto")
         self._load_strategies()
         self.mode_buttons = {}
         for key, title, detail in (
