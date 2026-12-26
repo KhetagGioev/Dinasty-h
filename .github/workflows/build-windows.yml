@@ -1,4 +1,4 @@
-name: Build Windows app
+name: Build Dinasty-h Windows installer
 
 on:
   workflow_dispatch:
@@ -6,25 +6,72 @@ on:
     branches: ["main"]
     tags: ["v*"]
 
+permissions:
+  contents: write
+
+concurrency:
+  group: dinasty-h-windows-build
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
+
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install pyinstaller
-      - name: Check Python syntax
-        run: python -m compileall -q .
-      - name: Build executable
-        run: pyinstaller --noconfirm --clean --windowed --name Dinasty-h main.py
-      - name: Upload build artifact
+
+      - name: Download and prepare pinned Zapret engine
+        shell: pwsh
+        run: .\prepare-engine.ps1
+
+      - name: Validate source and engine
+        shell: pwsh
+        run: |
+          python -m compileall -q .
+          if (!(Test-Path "engine\bin\winws2.exe")) { throw "Missing winws2.exe" }
+          if (!(Test-Path "engine\bin\WinDivert64.sys")) { throw "Missing WinDivert64.sys" }
+          if (!(Get-ChildItem engine -Filter "general*.bat" -File)) { throw "Missing strategy scripts" }
+
+      - name: Build application
+        run: pyinstaller --noconfirm --clean --windowed --onedir --uac-admin --name Dinasty-h main.py
+
+      - name: Assemble engine with application
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\Dinasty-h\engine | Out-Null
+          Copy-Item engine\* dist\Dinasty-h\engine -Recurse -Force
+          Copy-Item THIRD_PARTY_NOTICES.txt dist\Dinasty-h\THIRD_PARTY_NOTICES.txt -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $Iscc = "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $Iscc)) { $Iscc = "iscc" }
+          & $Iscc installer.iss
+          if (!(Test-Path "dist\Dinasty-h-Setup.exe")) { throw "Installer was not created." }
+
+      - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: Dinasty-h-windows
-          path: dist/Dinasty-h/
+          name: Dinasty-h-Windows-Installer
+          path: dist/Dinasty-h-Setup.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Dinasty-h-Setup.exe
