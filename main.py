@@ -410,7 +410,7 @@ class MainWindow(QMainWindow):
                 output.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} {script.name} ---\n")
                 output.flush()
                 self._launcher = subprocess.Popen(
-                    [command, "/d", "/c", f'call "{script.name}"'],
+                    f'"{command}" /d /c call "{script.name}"',
                     cwd=str(self.engine_root),
                     stdout=output,
                     stderr=subprocess.STDOUT,
