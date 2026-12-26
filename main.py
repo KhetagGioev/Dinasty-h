@@ -218,11 +218,14 @@ class MainWindow(QMainWindow):
         photo_grid.setContentsMargins(0,0,0,8)
         portrait_label = QLabel()
         portrait_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        portrait_label.setMinimumSize(290, 245)
-        portrait_label.setMaximumHeight(285)
+        portrait_label.setMinimumSize(250, 190)
+        portrait_label.setMaximumHeight(225)
         portrait = QPixmap(str(self.root / "assets" / "portrait.jpg"))
         if not portrait.isNull():
-            portrait_label.setPixmap(portrait.scaled(390,285,Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation))
+            portrait_label.setPixmap(portrait.scaled(
+                350, 220, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation
+            ))
         portrait_label.setStyleSheet("background:#0b120d;border-radius:18px;")
         photo_grid.addWidget(portrait_label,0,0)
         self.status_card = QFrame()
@@ -241,9 +244,12 @@ class MainWindow(QMainWindow):
         self.hint.setObjectName("muted")
         self.hint.setWordWrap(True)
         status_layout.addWidget(self.hint)
-        self.status_card.setMaximumWidth(330)
-        photo_grid.addWidget(self.status_card,0,0,Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter)
-        left.addWidget(photo_stage,5)
+        self.status_card.setMaximumWidth(292)
+        photo_grid.addWidget(
+            self.status_card, 0, 0,
+            Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignLeft
+        )
+        left.addWidget(photo_stage, 5)
 
         meme_panel = QFrame()
         meme_panel.setObjectName("memePanel")
@@ -252,19 +258,19 @@ class MainWindow(QMainWindow):
         meme_layout.setContentsMargins(4,4,4,4)
         self.meme_art = QLabel()
         self.meme_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.meme_art.setMinimumHeight(155)
-        self.meme_art.setMaximumHeight(205)
+        self.meme_art.setMinimumHeight(125)
+        self.meme_art.setMaximumHeight(175)
         meme = QPixmap(str(self.root / "assets" / "nah_id_feed.jpg"))
         self.meme_art.setScaledContents(False)
         if not meme.isNull():
             self.meme_art.setPixmap(meme.scaled(
-                420, 190, Qt.AspectRatioMode.KeepAspectRatio,
+                285, 170, Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation
             ))
         self.meme_art.setStyleSheet("background:transparent;border:0;")
         meme_layout.addWidget(self.meme_art)
-        left.addWidget(meme_panel,3)
-        content.addLayout(left,31)
+        left.addWidget(meme_panel,2)
+        content.addLayout(left,30)
 
         center = QVBoxLayout()
         center.setSpacing(10)
@@ -278,7 +284,7 @@ class MainWindow(QMainWindow):
         self.center_status.setStyleSheet("color:#69e98e;font-size:11px;font-weight:850;letter-spacing:1.2px;")
         center.addWidget(self.center_status)
         center.addStretch(1)
-        content.addLayout(center,38)
+        content.addLayout(center,40)
 
         right = QVBoxLayout()
         right.setSpacing(10)
@@ -343,7 +349,7 @@ class MainWindow(QMainWindow):
         connected_row.addStretch(1)
         right.addLayout(connected_row)
         self._select_visual_strategy("stealth")
-        content.addLayout(right,31)
+        content.addLayout(right,30)
         outer.addLayout(content,1)
 
         logs_panel = QFrame()
