@@ -13,7 +13,7 @@ from pathlib import Path
 
 import psutil
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QFont, QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QPlainTextEdit, QVBoxLayout, QWidget
@@ -22,6 +22,69 @@ from PySide6.QtWidgets import (
 
 def application_root() -> Path:
     return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+
+
+class ProtectionButton(QPushButton):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("power")
+        self.setFixedSize(330, 330)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+    def paintEvent(self, event) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        cx, cy = self.width()/2, self.height()/2
+        radius = min(self.width(), self.height()) * .405
+        halo = QRadialGradient(cx, cy, radius*1.48)
+        halo.setColorAt(0, QColor(22,105,47,105))
+        halo.setColorAt(.58, QColor(12,63,28,62))
+        halo.setColorAt(1, QColor(3,10,5,0))
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(halo)
+        p.drawEllipse(int(cx-radius*1.48), int(cy-radius*1.48), int(radius*2.96), int(radius*2.96))
+        for factor, alpha, width in ((1.28,75,1.2),(1.16,125,1.8),(1.04,235,2.8)):
+            rr = radius*factor
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(QColor(91,239,133,alpha), width))
+            p.drawEllipse(int(cx-rr), int(cy-rr), int(rr*2), int(rr*2))
+        fill = QRadialGradient(cx, cy-radius*.15, radius*1.3)
+        fill.setColorAt(0, QColor(19,75,35,250))
+        fill.setColorAt(.58, QColor(8,34,16,250))
+        fill.setColorAt(1, QColor(3,11,6,250))
+        p.setBrush(fill)
+        p.setPen(QPen(QColor(118,255,157,245), 3.2))
+        p.drawEllipse(int(cx-radius), int(cy-radius), int(radius*2), int(radius*2))
+        top = cy-radius*.56
+        shield = QPainterPath()
+        shield.moveTo(cx,top)
+        shield.lineTo(cx+radius*.19,top+radius*.08)
+        shield.lineTo(cx+radius*.17,top+radius*.34)
+        shield.quadTo(cx,top+radius*.58,cx-radius*.17,top+radius*.34)
+        shield.lineTo(cx-radius*.19,top+radius*.08)
+        shield.closeSubpath()
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor(110,255,151),4.2,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
+        p.drawPath(shield)
+        check = QPainterPath()
+        check.moveTo(cx-radius*.09,top+radius*.27)
+        check.lineTo(cx-radius*.015,top+radius*.35)
+        check.lineTo(cx+radius*.12,top+radius*.19)
+        p.drawPath(check)
+        p.setFont(QFont("Segoe UI",19,QFont.Weight.Bold))
+        p.setPen(QColor(246,255,248))
+        lines = (self.text() or "START\nPROTECTION").replace("\\n","\n").splitlines()
+        lh = p.fontMetrics().height()+2
+        for i,line in enumerate(lines[:2]):
+            p.drawText(0,int(cy+radius*.02+i*lh),self.width(),lh,Qt.AlignmentFlag.AlignCenter,line.strip())
+        p.setPen(QPen(QColor(113,248,151),3,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap))
+        chevron = QPainterPath()
+        chevron.moveTo(cx-9,cy+radius*.57)
+        chevron.lineTo(cx,cy+radius*.66)
+        chevron.lineTo(cx+9,cy+radius*.57)
+        p.drawPath(chevron)
+        p.end()
 
 
 class ReachabilityCheck(QThread):
@@ -74,8 +137,10 @@ class MainWindow(QMainWindow):
         self._manual_stop = False
 
         self.setWindowTitle("Dinasty-h 3.2.2")
-        self.setMinimumSize(1120, 680)
-        self.resize(1440, 900)
+        self.setMinimumSize(1000, 640)
+        screen = QApplication.primaryScreen()
+        available = screen.availableGeometry() if screen else None
+        self.resize(min(1440, int(available.width() * .94)) if available else 1280, min(900, int(available.height() * .90)) if available else 760)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#050907; color:#edf5ef; font-family:'Segoe UI'; }
@@ -87,7 +152,7 @@ class MainWindow(QMainWindow):
             QLabel#muted { color:#9aa99e; font-size:12px; }
             QLabel#state { color:#f5fff7; font-size:19px; font-weight:800; }
             QLabel#pill { background:rgba(12,35,20,225); color:#75ee96; border:1px solid #36794d; border-radius:12px; padding:8px 13px; font-size:11px; font-weight:800; }
-            QPushButton#power { background:qradialgradient(cx:.5,cy:.43,r:.78,stop:0 #17452a,stop:.48 #0b2413,stop:.82 #061009,stop:1 #030806); color:#f4fff7; border:3px solid #70ef91; border-radius:155px; font-size:23px; font-weight:900; padding:18px; }
+            QPushButton#power { background:transparent; color:#f4fff7; border:0; padding:0; }
             QPushButton#power:hover { border-color:#b0ffc1; background:qradialgradient(cx:.5,cy:.43,r:.78,stop:0 #216238,stop:.48 #10321c,stop:.82 #07140c,stop:1 #030806); }
             QPushButton#power:pressed { background:#0b2113; }
             QPushButton#power:disabled { color:#7e9184; border-color:#385642; }
@@ -179,8 +244,9 @@ class MainWindow(QMainWindow):
         self.meme_art.setMinimumHeight(155)
         self.meme_art.setMaximumHeight(205)
         meme = QPixmap(str(self.root / "assets" / "nah_id_feed.jpg"))
+        self.meme_art.setScaledContents(True)
         if not meme.isNull():
-            self.meme_art.setPixmap(meme.scaled(330,195,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
+            self.meme_art.setPixmap(meme)
         self.meme_art.setStyleSheet("background:#090e0b;border-radius:14px;")
         meme_layout.addWidget(self.meme_art)
         left.addWidget(meme_panel,3)
@@ -189,23 +255,10 @@ class MainWindow(QMainWindow):
         center = QVBoxLayout()
         center.setSpacing(10)
         center.addStretch(1)
-        halo = QFrame()
-        halo.setFixedSize(350,350)
-        halo.setStyleSheet("QFrame{background:rgba(10,28,16,75);border:1px solid rgba(103,231,135,90);border-radius:175px;}")
-        halo_layout = QVBoxLayout(halo)
-        halo_layout.setContentsMargins(18,18,18,18)
-        inner_halo = QFrame()
-        inner_halo.setStyleSheet("QFrame{background:rgba(5,17,9,80);border:1px solid rgba(103,231,135,105);border-radius:157px;}")
-        inner_layout = QVBoxLayout(inner_halo)
-        inner_layout.setContentsMargins(12,12,12,12)
-        self.power = QPushButton("⬡\\nSTART\\nPROTECTION")
-        self.power.setObjectName("power")
-        self.power.setFixedSize(282,282)
-        self.power.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.power = ProtectionButton()
+        self.power.setText("START\nPROTECTION")
         self.power.clicked.connect(self.toggle)
-        inner_layout.addWidget(self.power,0,Qt.AlignmentFlag.AlignCenter)
-        halo_layout.addWidget(inner_halo)
-        center.addWidget(halo,0,Qt.AlignmentFlag.AlignHCenter)
+        center.addWidget(self.power, 0, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
         self.center_status = QLabel("DPI PROTECTION  ·  NO VPN")
         self.center_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.center_status.setStyleSheet("color:#69e98e;font-size:11px;font-weight:850;letter-spacing:1.2px;")
