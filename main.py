@@ -337,7 +337,77 @@ class MainWindow(QMainWindow):
         center.setSpacing(10)
         center.addStretch(1)
         self.power = ProtectionButton()
-        self.power.setText("START\n            # Use a real newline; a literal backslash-n was previously shown in the UI.\n            btn = QPushButton(title + "\\n" + detail)\n" + detail)
+        self.power.setText("START\nPROTECTION")
+        self.power.clicked.connect(self.toggle)
+        center.addWidget(self.power, 0, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter)
+        self.center_status = QLabel("DPI PROTECTION  ·  NO VPN")
+        self.center_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.center_status.setStyleSheet("color:#69e98e;font-size:11px;font-weight:850;letter-spacing:1.2px;")
+        center.addWidget(self.center_status)
+        center.addStretch(1)
+        content.addLayout(center,38)
+
+        right = QVBoxLayout()
+        right.setSpacing(10)
+        strategy_card = QFrame()
+        strategy_card.setObjectName("panel")
+        sc = QVBoxLayout(strategy_card)
+        sc.setContentsMargins(15,15,15,15)
+        sc.setSpacing(8)
+        st = QLabel("☷  PROTECTION MODE")
+        st.setObjectName("section")
+        sc.addWidget(st)
+        self.strategy = QComboBox()
+        self.strategy.addItem("Automatic strategy selection", "auto")
+        self._load_strategies()
+        # Force a dark palette for both the closed selector and its native popup.
+        self.strategy.setStyleSheet("""
+            QComboBox {
+                background-color:#08130c;
+                color:#f3fff5;
+                border:1px solid #4b8058;
+                border-radius:10px;
+                padding:9px 11px;
+                min-height:24px;
+                font-size:13px;
+                selection-background-color:#1d6034;
+            }
+            QComboBox QAbstractItemView {
+                background-color:#08130c;
+                color:#f3fff5;
+                border:1px solid #4b8058;
+                selection-background-color:#1d6034;
+                selection-color:#ffffff;
+                outline:0;
+            }
+            QComboBox QAbstractItemView::item {
+                min-height:30px;
+                padding:7px 10px;
+                background-color:#08130c;
+                color:#f3fff5;
+            }
+            QComboBox QAbstractItemView::item:selected {
+                background-color:#1d6034;
+                color:#ffffff;
+            }
+        """)
+        self.strategy.view().setStyleSheet("""
+            QListView {
+                background-color:#08130c;
+                color:#f3fff5;
+                border:1px solid #4b8058;
+                outline:0;
+            }
+            QListView::item { min-height:30px; padding:7px 10px; }
+            QListView::item:selected { background-color:#1d6034; color:#ffffff; }
+        """)
+        self.mode_buttons = {}
+        for key, title, detail in (
+            ("stealth", "◉   ⚡   Stealth Mode", "Automatically finds a working strategy"),
+            ("custom", "◯   ⚙   Custom Mode", "Choose a connection profile manually"),
+        ):
+            # Use a real newline; a literal backslash-n was previously shown in the UI.
+            btn = QPushButton(title + "\n" + detail)
             btn.setObjectName("mode")
             btn.setCheckable(True)
             btn.setFixedHeight(82)
