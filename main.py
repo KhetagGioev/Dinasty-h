@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import math
 import platform
 import subprocess
 import sys
@@ -50,12 +51,12 @@ class ProtectionButton(QPushButton):
         self._pulse_phase = (self._pulse_phase + 0.055) % (2 * 3.141592653589793)
         self.update()
 
-    def paintEvent(self, event) -> None
+    def paintEvent(self, event) -> None:
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         cx, cy = self.width()/2, self.height()/2
         radius = min(self.width(), self.height()) * .405
-        pulse = (0.5 + 0.5 * __import__("math").sin(self._pulse_phase)) if self._pulsing else 0.0
+        pulse = (0.5 + 0.5 * math.sin(self._pulse_phase)) if self._pulsing else 0.0
         halo_radius = radius * (1.48 + 0.10 * pulse)
         halo = QRadialGradient(cx, cy, halo_radius)
         halo.setColorAt(0, QColor(22,105,47, min(190, int(105 + 65 * pulse))))
