@@ -16,7 +16,7 @@ from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
-    QPushButton, QPlainTextEdit, QVBoxLayout, QWidget
+    QPushButton, QPlainTextEdit, QVBoxLayout, QWidget, QSizePolicy
 )
 
 
@@ -115,6 +115,42 @@ class ReachabilityCheck(QThread):
             return False
 
 
+class CoverImageLabel(QLabel):
+    """Responsive cover-cropped artwork with a subtle dark tint."""
+    def __init__(self, image_path: Path, parent=None):
+        super().__init__(parent)
+        self._source = QPixmap(str(image_path))
+        self.setMinimumSize(1, 1)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setStyleSheet("background:transparent;border:0;")
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, False)
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        bounds = self.rect()
+        if self._source.isNull() or bounds.isEmpty():
+            painter.fillRect(bounds, QColor(5, 12, 8, 180))
+            painter.end()
+            return
+
+        # Scale to cover the full widget, then crop the excess instead of
+        # displaying a small fixed-size pixmap or leaving empty margins.
+        scaled = self._source.scaled(
+            bounds.size(),
+            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        x = max(0, (scaled.width() - bounds.width()) // 2)
+        y = max(0, (scaled.height() - bounds.height()) // 2)
+        cropped = scaled.copy(x, y, bounds.width(), bounds.height())
+        painter.drawPixmap(bounds, cropped)
+        # Tone down the artwork so it sits naturally inside the dark UI.
+        painter.fillRect(bounds, QColor(0, 0, 0, 48))
+        painter.end()
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -208,31 +244,30 @@ class MainWindow(QMainWindow):
         content = QHBoxLayout()
         content.setSpacing(15)
 
-        # Left artwork: portrait backdrop with the status card layered over it,
-        # plus the supplied "NAH, I'D FEED" image beneath.
+        # Left artwork: two responsive cover-cropped image panels.
+        # The status card is layered over the lower-left of the bath artwork.
         left = QVBoxLayout()
         left.setSpacing(10)
+
         photo_stage = QFrame()
         photo_stage.setObjectName("photoStage")
         photo_grid = QGridLayout(photo_stage)
-        photo_grid.setContentsMargins(0,0,0,8)
-        portrait_label = QLabel()
-        portrait_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        portrait_label.setMinimumSize(250, 190)
-        portrait_label.setMaximumHeight(225)
-        portrait = QPixmap(str(self.root / "assets" / "bath_card.jpg"))
-        if not portrait.isNull():
-            portrait_label.setPixmap(portrait.scaled(
-                350, 220, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation
-            ))
-        portrait_label.setStyleSheet("background:transparent;border:0;")
-        photo_grid.addWidget(portrait_label,0,0)
-        self.status_card = QFrame()
+        photo_grid.setContentsMargins(0, 0, 0, 0)
+        photo_grid.setSpacing(0)
+
+        portrait_label = CoverImageLabel(self.root / "assets" / "bath_card.jpg")
+        portrait_label.setMinimumSize(240, 240)
+        photo_grid.addWidget(portrait_label, 0, 0)
+
+        self.status_card = QFrame(photo_stage)
         self.status_card.setObjectName("panel")
+        self.status_card.setStyleSheet(
+            "QFrame#panel { background:rgba(5,12,8,205); "
+            "border:1px solid rgba(95,174,113,190); border-radius:15px; }"
+        )
         status_layout = QVBoxLayout(self.status_card)
-        status_layout.setContentsMargins(15,12,15,12)
-        status_layout.setSpacing(7)
+        status_layout.setContentsMargins(14, 10, 14, 10)
+        status_layout.setSpacing(5)
         status_title = QLabel("⌁  PROTECTION STATUS")
         status_title.setObjectName("section")
         status_layout.addWidget(status_title)
@@ -244,7 +279,7 @@ class MainWindow(QMainWindow):
         self.hint.setObjectName("muted")
         self.hint.setWordWrap(True)
         status_layout.addWidget(self.hint)
-        self.status_card.setMaximumWidth(292)
+        self.status_card.setMaximumWidth(285)
         photo_grid.addWidget(
             self.status_card, 0, 0,
             Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignLeft
@@ -253,24 +288,18 @@ class MainWindow(QMainWindow):
 
         meme_panel = QFrame()
         meme_panel.setObjectName("memePanel")
-        meme_panel.setStyleSheet("QFrame#memePanel { background:rgba(5,12,8,155); border:1px solid rgba(75,126,88,105); border-radius:18px; }")
+        meme_panel.setStyleSheet(
+            "QFrame#memePanel { background:rgba(5,12,8,175); "
+            "border:1px solid rgba(75,126,88,125); border-radius:18px; }"
+        )
         meme_layout = QVBoxLayout(meme_panel)
-        meme_layout.setContentsMargins(8,4,8,4)
-        self.meme_art = QLabel()
-        self.meme_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.meme_art.setMinimumHeight(125)
-        self.meme_art.setMaximumHeight(175)
-        meme = QPixmap(str(self.root / "assets" / "meme_card.jpg"))
-        self.meme_art.setScaledContents(False)
-        if not meme.isNull():
-            self.meme_art.setPixmap(meme.scaled(
-                184, 174, Qt.AspectRatioMode.KeepAspectRatio,
-                Qt.TransformationMode.SmoothTransformation
-            ))
-        self.meme_art.setStyleSheet("background:transparent;border:0;")
+        meme_layout.setContentsMargins(0, 0, 0, 0)
+        meme_layout.setSpacing(0)
+        self.meme_art = CoverImageLabel(self.root / "assets" / "meme_card.jpg")
+        self.meme_art.setMinimumHeight(145)
         meme_layout.addWidget(self.meme_art)
-        left.addWidget(meme_panel,2)
-        content.addLayout(left,30)
+        left.addWidget(meme_panel, 2)
+        content.addLayout(left,32)
 
         center = QVBoxLayout()
         center.setSpacing(10)
@@ -284,7 +313,7 @@ class MainWindow(QMainWindow):
         self.center_status.setStyleSheet("color:#69e98e;font-size:11px;font-weight:850;letter-spacing:1.2px;")
         center.addWidget(self.center_status)
         center.addStretch(1)
-        content.addLayout(center,40)
+        content.addLayout(center,38)
 
         right = QVBoxLayout()
         right.setSpacing(10)
