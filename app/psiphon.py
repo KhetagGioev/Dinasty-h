@@ -60,6 +60,18 @@ class PsiphonController(QObject):
         if not isinstance(config, dict):
             self.status_changed.emit("ERROR", "Psiphon config must contain a JSON object.")
             return
+        if config.get("ListenInterface", "") not in ("", "127.0.0.1"):
+            self.status_changed.emit(
+                "ERROR",
+                "For safety, Dinasty/h only accepts a Psiphon config that binds local proxies to 127.0.0.1.",
+            )
+            return
+        if config.get("DisableLocalHTTPProxy", False) or config.get("UseUnixDomainSockets", False):
+            self.status_changed.emit(
+                "ERROR",
+                "The config must enable the local HTTP proxy over TCP for this app version.",
+            )
+            return
 
         self._buffer = b""
         self._http_port = None
