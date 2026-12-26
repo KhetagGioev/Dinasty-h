@@ -147,7 +147,7 @@ class MainWindow(QMainWindow):
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#050907; color:#edf5ef; font-family:'Segoe UI'; }
             QFrame#panel { background:rgba(5,12,8,232); border:1px solid rgba(75,126,88,170); border-radius:18px; }
-            QFrame#photoStage { background:#08100b; border:1px solid rgba(74,119,84,110); border-radius:20px; }
+            QFrame#photoStage { background:rgba(4,10,6,165); border:1px solid rgba(74,119,84,110); border-radius:20px; }
             QLabel#brand { font-size:26px; font-weight:850; color:#f4fff7; }
             QLabel#tagline { color:#91a398; font-size:12px; }
             QLabel#section { color:#dce9df; font-size:12px; font-weight:850; letter-spacing:1px; }
@@ -239,7 +239,8 @@ class MainWindow(QMainWindow):
         left.addWidget(photo_stage,5)
 
         meme_panel = QFrame()
-        meme_panel.setObjectName("panel")
+        meme_panel.setObjectName("memePanel")
+        meme_panel.setStyleSheet("QFrame#memePanel { background:transparent; border:0; }")
         meme_layout = QVBoxLayout(meme_panel)
         meme_layout.setContentsMargins(4,4,4,4)
         self.meme_art = QLabel()
@@ -250,7 +251,7 @@ class MainWindow(QMainWindow):
         self.meme_art.setScaledContents(True)
         if not meme.isNull():
             self.meme_art.setPixmap(meme)
-        self.meme_art.setStyleSheet("background:#090e0b;border-radius:14px;")
+        self.meme_art.setStyleSheet("background:transparent;border:0;")
         meme_layout.addWidget(self.meme_art)
         left.addWidget(meme_panel,3)
         content.addLayout(left,31)
