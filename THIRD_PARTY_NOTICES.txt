@@ -1,0 +1,10 @@
+THIRD-PARTY COMPONENTS
+
+Dinasty/h bundles the Flowseal zapret-discord-youtube Windows DPI-bypass package.
+Upstream project: https://github.com/Flowseal/zapret-discord-youtube
+Pinned upstream source commit: 88eb5d4a216c6d68ca3acd23a331038b52d3b889
+Upstream release family: 2.0.0
+
+The upstream repository's LICENSE.txt is included in the engine folder. It identifies the MIT-licensed Flowseal/bol-van components and the WinDivert component, which is distributed under LGPL-3.0 or GPL-2.0 at the recipient's choice. The upstream README and source files are also included in the engine folder.
+
+Dinasty/h is an independent graphical launcher. It does not claim affiliation with Flowseal, bol-van, or WinDivert authors.
