@@ -140,7 +140,9 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1000, 640)
         screen = QApplication.primaryScreen()
         available = screen.availableGeometry() if screen else None
-        self.resize(min(1440, int(available.width() * .94)) if available else 1280, min(900, int(available.height() * .90)) if available else 760)
+        target_width = min(1440, int(available.width() * .94)) if available else 1280
+        target_height = min(820, int(target_width / 1.81), int(available.height() * .90)) if available else 706
+        self.resize(target_width, target_height)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#050907; color:#edf5ef; font-family:'Segoe UI'; }
@@ -168,7 +170,8 @@ class MainWindow(QMainWindow):
         """)
 
         page = QWidget()
-        page.setStyleSheet("background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #070c09,stop:.48 #050907,stop:1 #030705);")
+        reference_background = (self.root / "assets" / "reference_bg.jpg").as_posix()
+        page.setStyleSheet(f"border-image: url('{reference_background}') 0 0 0 0 stretch stretch;")
         outer = QVBoxLayout(page)
         outer.setContentsMargins(20, 14, 20, 13)
         outer.setSpacing(10)
