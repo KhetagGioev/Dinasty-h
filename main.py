@@ -137,11 +137,11 @@ class MainWindow(QMainWindow):
         self._manual_stop = False
 
         self.setWindowTitle("Dinasty-h 3.2.2")
-        self.setMinimumSize(1000, 640)
+        self.setMinimumSize(980, 640)
         screen = QApplication.primaryScreen()
         available = screen.availableGeometry() if screen else None
-        target_width = min(1440, int(available.width() * .94)) if available else 1280
-        target_height = min(820, int(target_width / 1.81), int(available.height() * .90)) if available else 706
+        target_width = min(1600, int(available.width() * .98)) if available else 1360
+        target_height = min(900, int(target_width / 1.78), int(available.height() * .94)) if available else 765
         self.resize(target_width, target_height)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
@@ -158,7 +158,7 @@ class MainWindow(QMainWindow):
             QPushButton#power:hover { border-color:#b0ffc1; background:qradialgradient(cx:.5,cy:.43,r:.78,stop:0 #216238,stop:.48 #10321c,stop:.82 #07140c,stop:1 #030806); }
             QPushButton#power:pressed { background:#0b2113; }
             QPushButton#power:disabled { color:#7e9184; border-color:#385642; }
-            QPushButton#mode { text-align:left; background:rgba(7,14,10,224); color:#edf5ef; border:1px solid rgba(52,73,59,190); border-radius:14px; padding:10px 13px; font-size:13px; font-weight:700; min-height:54px; }
+            QPushButton#mode { text-align:left; background:rgba(7,14,10,248); color:#edf5ef; border:1px solid rgba(52,73,59,220); border-radius:14px; padding:8px 11px; font-size:12px; font-weight:700; min-height:52px; }
             QPushButton#mode:hover { border-color:#4eaa68; background:rgba(12,28,17,238); }
             QPushButton#mode:checked { background:rgba(10,34,17,245); border:2px solid #61ed83; color:#fff; }
             QPushButton#social { background:rgba(7,14,10,228); color:#f1f8f2; border:1px solid #263b2d; border-radius:13px; padding:11px; font-size:14px; font-weight:800; }
@@ -170,8 +170,15 @@ class MainWindow(QMainWindow):
         """)
 
         page = QWidget()
-        reference_background = (self.root / "assets" / "reference_bg.jpg").as_posix()
-        page.setStyleSheet(f"border-image: url('{reference_background}') 0 0 0 0 stretch stretch;")
+        # The reference screenshot contains UI itself; use only a clean
+        # atmospheric gradient behind the live widgets to avoid ghost panels.
+        page.setStyleSheet("""
+            QWidget {
+                background: qradialgradient(cx:0.50, cy:0.48, radius:0.82,
+                    fx:0.50, fy:0.48,
+                    stop:0 #102719, stop:0.42 #08140d, stop:1 #030705);
+            }
+        """)
         outer = QVBoxLayout(page)
         outer.setContentsMargins(20, 14, 20, 13)
         outer.setSpacing(10)
@@ -248,9 +255,12 @@ class MainWindow(QMainWindow):
         self.meme_art.setMinimumHeight(155)
         self.meme_art.setMaximumHeight(205)
         meme = QPixmap(str(self.root / "assets" / "nah_id_feed.jpg"))
-        self.meme_art.setScaledContents(True)
+        self.meme_art.setScaledContents(False)
         if not meme.isNull():
-            self.meme_art.setPixmap(meme)
+            self.meme_art.setPixmap(meme.scaled(
+                420, 190, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            ))
         self.meme_art.setStyleSheet("background:transparent;border:0;")
         meme_layout.addWidget(self.meme_art)
         left.addWidget(meme_panel,3)
@@ -294,7 +304,7 @@ class MainWindow(QMainWindow):
             btn = QPushButton(title + "\n" + detail)
             btn.setObjectName("mode")
             btn.setCheckable(True)
-            btn.setFixedHeight(68)
+            btn.setFixedHeight(64)
             btn.clicked.connect(lambda checked=False, mode=key: self._select_visual_strategy(mode))
             self.mode_buttons[key] = btn
             sc.addWidget(btn)
