@@ -147,6 +147,7 @@ class MainWindow(QMainWindow):
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.hint.setWordWrap(True)
         hero_layout.addWidget(self.hint)
+        hero_layout.addStretch(1)
         self.power = QPushButton("START\nPROTECTION")
         self.power.setObjectName("power")
         self.power.setFixedSize(224, 224)
@@ -157,6 +158,7 @@ class MainWindow(QMainWindow):
         power_caption.setObjectName("subbrand")
         power_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hero_layout.addWidget(power_caption)
+        hero_layout.addStretch(1)
         outer.addWidget(hero, 1)
 
         service_row = QHBoxLayout()
