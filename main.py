@@ -151,6 +151,69 @@ class CoverImageLabel(QLabel):
         painter.end()
 
 
+class BackgroundPage(QWidget):
+    """Paint the user's original background edge-to-edge with responsive cover scaling."""
+    def __init__(self, image_path: Path, parent=None):
+        super().__init__(parent)
+        self._background = QPixmap(str(image_path))
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        bounds = self.rect()
+        if not self._background.isNull() and not bounds.isEmpty():
+            scaled = self._background.scaled(
+                bounds.size(),
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            x = max(0, (scaled.width() - bounds.width()) // 2)
+            y = max(0, (scaled.height() - bounds.height()) // 2)
+            painter.drawPixmap(bounds, scaled, scaled.rect().adjusted(
+                x, y, -(scaled.width() - bounds.width() - x),
+                -(scaled.height() - bounds.height() - y)
+            ))
+        else:
+            painter.fillRect(bounds, QColor(3, 8, 5))
+        painter.fillRect(bounds, QColor(0, 0, 0, 42))
+        painter.end()
+
+
+class NeonBriefsLogo(QLabel):
+    """A distinctive neon boxer-brief mark used as the app identity."""
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedSize(52, 52)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setStyleSheet("background:rgba(3,15,8,210);border:1px solid #48d979;border-radius:15px;")
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        r = self.rect().adjusted(7, 9, -7, -8)
+        # Soft neon halo.
+        for width, alpha in ((7, 28), (4, 55), (2, 220)):
+            pen = QPen(QColor(67, 255, 133, alpha), width)
+            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(pen)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            shorts = QPainterPath()
+            shorts.moveTo(r.left()+2, r.top()+3)
+            shorts.lineTo(r.right()-2, r.top()+3)
+            shorts.lineTo(r.right()-5, r.bottom()-2)
+            shorts.lineTo(r.center().x()+1, r.bottom()-2)
+            shorts.lineTo(r.center().x(), r.top()+r.height()*.55)
+            shorts.lineTo(r.center().x()-1, r.bottom()-2)
+            shorts.lineTo(r.left()+5, r.bottom()-2)
+            shorts.closeSubpath()
+            painter.drawPath(shorts)
+        painter.setPen(QPen(QColor(167,255,190), 1.4))
+        painter.drawLine(r.left()+2, r.top()+7, r.right()-2, r.top()+7)
+        painter.end()
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -172,7 +235,7 @@ class MainWindow(QMainWindow):
         self._launch_started = 0.0
         self._manual_stop = False
 
-        self.setWindowTitle("Dinasty-h 3.2.2")
+        self.setWindowTitle("Dinasty/h 3.2.2")
         self.setMinimumSize(980, 640)
         screen = QApplication.primaryScreen()
         available = screen.availableGeometry() if screen else None
@@ -205,15 +268,9 @@ class MainWindow(QMainWindow):
             QPlainTextEdit { background:rgba(2,7,4,236); color:#b8c8bc; border:1px solid rgba(53,83,60,185); border-radius:11px; padding:10px; font-family:Consolas; font-size:11px; }
         """)
 
-        page = QWidget()
-        # The reference screenshot contains UI itself; use only a clean
-        # atmospheric gradient behind the live widgets to avoid ghost panels.
+        page = BackgroundPage(self.root / "assets" / "background.jpg")
         page.setStyleSheet("""
-            QWidget {
-                background: qradialgradient(cx:0.50, cy:0.48, radius:0.82,
-                    fx:0.50, fy:0.48,
-                    stop:0 #102719, stop:0.42 #08140d, stop:1 #030705);
-            }
+            QWidget { background:transparent; color:#edf5ef; font-family:'Segoe UI'; }
         """)
         outer = QVBoxLayout(page)
         outer.setContentsMargins(20, 14, 20, 13)
@@ -221,14 +278,11 @@ class MainWindow(QMainWindow):
 
         header = QHBoxLayout()
         header.setSpacing(12)
-        logo = QLabel("⬡✓")
-        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo.setFixedSize(52, 52)
-        logo.setStyleSheet("color:#72ef91;border:3px solid #58db7e;border-radius:16px;font-size:25px;font-weight:900;background:rgba(5,17,9,180);")
+        logo = NeonBriefsLogo()
         header.addWidget(logo)
         brand_col = QVBoxLayout()
         brand_col.setSpacing(1)
-        brand = QLabel("Dinasty-h")
+        brand = QLabel("Dinasty/h")
         brand.setObjectName("brand")
         brand_col.addWidget(brand)
         tagline = QLabel("Protect your vibe.")
@@ -244,62 +298,10 @@ class MainWindow(QMainWindow):
         content = QHBoxLayout()
         content.setSpacing(15)
 
-        # Left artwork: two responsive cover-cropped image panels.
-        # The status card is layered over the lower-left of the bath artwork.
-        left = QVBoxLayout()
-        left.setSpacing(10)
-
-        photo_stage = QFrame()
-        photo_stage.setObjectName("photoStage")
-        photo_grid = QGridLayout(photo_stage)
-        photo_grid.setContentsMargins(0, 0, 0, 0)
-        photo_grid.setSpacing(0)
-
-        portrait_label = CoverImageLabel(self.root / "assets" / "bath_card.jpg")
-        portrait_label.setMinimumSize(240, 240)
-        photo_grid.addWidget(portrait_label, 0, 0)
-
-        self.status_card = QFrame(photo_stage)
-        self.status_card.setObjectName("panel")
-        self.status_card.setStyleSheet(
-            "QFrame#panel { background:rgba(5,12,8,205); "
-            "border:1px solid rgba(95,174,113,190); border-radius:15px; }"
-        )
-        status_layout = QVBoxLayout(self.status_card)
-        status_layout.setContentsMargins(14, 10, 14, 10)
-        status_layout.setSpacing(5)
-        status_title = QLabel("⌁  PROTECTION STATUS")
-        status_title.setObjectName("section")
-        status_layout.addWidget(status_title)
-        self.status = QLabel("Not Connected")
-        self.status.setObjectName("state")
-        self.status.setWordWrap(True)
-        status_layout.addWidget(self.status)
-        self.hint = QLabel("Your account is unprotected.")
-        self.hint.setObjectName("muted")
-        self.hint.setWordWrap(True)
-        status_layout.addWidget(self.hint)
-        self.status_card.setMaximumWidth(285)
-        photo_grid.addWidget(
-            self.status_card, 0, 0,
-            Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignLeft
-        )
-        left.addWidget(photo_stage, 5)
-
-        meme_panel = QFrame()
-        meme_panel.setObjectName("memePanel")
-        meme_panel.setStyleSheet(
-            "QFrame#memePanel { background:rgba(5,12,8,175); "
-            "border:1px solid rgba(75,126,88,125); border-radius:18px; }"
-        )
-        meme_layout = QVBoxLayout(meme_panel)
-        meme_layout.setContentsMargins(0, 0, 0, 0)
-        meme_layout.setSpacing(0)
-        self.meme_art = CoverImageLabel(self.root / "assets" / "meme_card.jpg")
-        self.meme_art.setMinimumHeight(145)
-        meme_layout.addWidget(self.meme_art)
-        left.addWidget(meme_panel, 2)
-        content.addLayout(left,32)
+        # Keep the left side visually open so the original background artwork remains visible.
+        left_space = QWidget()
+        left_space.setStyleSheet("background:transparent;border:0;")
+        content.addWidget(left_space, 32)
 
         center = QVBoxLayout()
         center.setSpacing(10)
@@ -322,29 +324,26 @@ class MainWindow(QMainWindow):
         sc = QVBoxLayout(strategy_card)
         sc.setContentsMargins(15,15,15,15)
         sc.setSpacing(8)
-        st = QLabel("☷  STRATEGY SELECTION")
+        st = QLabel("☷  PROTECTION MODE")
         st.setObjectName("section")
         sc.addWidget(st)
         self.strategy = QComboBox()
-        self.strategy.addItem("Automatic selection · recommended", "auto")
+        self.strategy.addItem("Select a strategy…", None)
         self._load_strategies()
-        self.strategy.hide()
         self.mode_buttons = {}
         for key, title, detail in (
-            ("stealth","◉   ⚡   Stealth Mode","Maximum discretion  ·  RECOMMENDED"),
-            ("aggressive","◯   ⛨   Aggressive Mode","Stronger protection"),
-            ("balanced","◯   ◇   Balanced Mode","Optimal balance"),
-            ("custom","◯   ⚙   Custom Strategy","Configure manually"),
+            ("stealth", "◉   ⚡   Stealth Mode", "Automatically finds a working strategy"),
+            ("custom", "◯   ⚙   Custom Mode", "Choose a connection profile manually"),
         ):
-            btn = QPushButton(title + "\n" + detail)
+            btn = QPushButton(title + "\\n" + detail)
             btn.setObjectName("mode")
             btn.setCheckable(True)
-            btn.setFixedHeight(64)
+            btn.setFixedHeight(68)
             btn.clicked.connect(lambda checked=False, mode=key: self._select_visual_strategy(mode))
             self.mode_buttons[key] = btn
             sc.addWidget(btn)
         sc.addWidget(self.strategy)
-        note = QLabel("Choose a profile to tune DPI filtering.")
+        note = QLabel("Stealth tests profiles automatically. Custom lets you choose one.")
         note.setObjectName("muted")
         note.setWordWrap(True)
         sc.addWidget(note)
@@ -404,7 +403,7 @@ class MainWindow(QMainWindow):
         logs_layout.addWidget(self.log_view)
         outer.addWidget(logs_panel)
 
-        foot = QLabel("DINASTY-H 3.2.2   ·   DPI BYPASS   ·   NO SYSTEM PROXY CHANGES")
+        foot = QLabel("DINASTY/H 3.2.2   ·   DPI BYPASS   ·   NO SYSTEM PROXY CHANGES")
         foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
         foot.setStyleSheet("color:#607166;font-size:9px;font-weight:700;letter-spacing:1px;")
         outer.addWidget(foot)
@@ -424,16 +423,12 @@ class MainWindow(QMainWindow):
         if mode == "stealth":
             self.strategy.setCurrentIndex(0)
             self.strategy.hide()
-        elif mode == "aggressive":
-            self.strategy.setCurrentIndex(1 if self.strategy.count() > 1 else 0)
-            self.strategy.hide()
-        elif mode == "balanced":
-            self.strategy.setCurrentIndex(2 if self.strategy.count() > 2 else (1 if self.strategy.count() > 1 else 0))
-            self.strategy.hide()
+            self._log("Protection mode selected: Stealth (automatic profile selection).")
         else:
-            if self.strategy.currentIndex() == 0 and self.strategy.count() > 1:
+            if self.strategy.count() > 1 and self.strategy.currentIndex() == 0:
                 self.strategy.setCurrentIndex(1)
             self.strategy.show()
+            self._log("Protection mode selected: Custom (manual profile selection).")
 
     def _clear_logs(self) -> None:
         self.log_view.clear()
