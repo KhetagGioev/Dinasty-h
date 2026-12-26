@@ -66,6 +66,7 @@ class MainWindow(QMainWindow):
         self._check_due = 0.0
         self._check_worker: ReachabilityCheck | None = None
         self._manual_stop = False
+        self._launcher: subprocess.Popen | None = None
 
         self.setStyleSheet("""
             QMainWindow, QWidget { background: #080B09; color: #F4F7F5; }
@@ -260,7 +261,7 @@ class MainWindow(QMainWindow):
         self._check_due = 0
         try:
             command = os.environ.get("COMSPEC", "cmd.exe")
-            subprocess.Popen(
+            self._launcher = subprocess.Popen(
                 [command, "/d", "/c", f'call "{script.name}"'],
                 cwd=str(self.engine_root),
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -342,6 +343,16 @@ class MainWindow(QMainWindow):
         self._reset_ui("ОТКЛЮЧЕНО", "Dinasty/h остановлен. Сетевые настройки Windows не изменялись.")
 
     def _stop_own_processes(self) -> None:
+        if self._launcher is not None and self._launcher.poll() is None:
+            try:
+                self._launcher.terminate()
+                self._launcher.wait(timeout=1.5)
+            except (OSError, subprocess.TimeoutExpired):
+                try:
+                    self._launcher.kill()
+                except OSError:
+                    pass
+        self._launcher = None
         own, _foreign = self._find_engine_processes()
         for proc in own:
             try:
@@ -370,6 +381,8 @@ class MainWindow(QMainWindow):
         self._manual_stop = True
         self._auto_mode = False
         self._stop_own_processes()
+        if self._check_worker is not None and self._check_worker.isRunning():
+            self._check_worker.wait(15000)
         event.accept()
 
 
