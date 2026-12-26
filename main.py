@@ -15,7 +15,7 @@ import psutil
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QFont, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
+    QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QPlainTextEdit, QVBoxLayout, QWidget
 )
 
@@ -74,47 +74,49 @@ class MainWindow(QMainWindow):
         self._manual_stop = False
 
         self.setWindowTitle("Dinasty-h 3.2.2")
-        self.setMinimumSize(1180, 760)
+        self.setMinimumSize(1120, 680)
         self.resize(1440, 900)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#050907; color:#edf5ef; font-family:'Segoe UI'; }
-            QFrame#panel { background:rgba(5,12,8,238); border:1px solid #244832; border-radius:20px; }
-            QLabel#brand { font-size:27px; font-weight:850; color:#f4fff7; }
-            QLabel#tagline { color:#62e58c; font-size:12px; }
-            QLabel#section { color:#a5b8aa; font-size:12px; font-weight:800; letter-spacing:1px; }
+            QFrame#panel { background:rgba(5,12,8,232); border:1px solid rgba(75,126,88,170); border-radius:18px; }
+            QFrame#photoStage { background:#08100b; border:1px solid rgba(74,119,84,110); border-radius:20px; }
+            QLabel#brand { font-size:26px; font-weight:850; color:#f4fff7; }
+            QLabel#tagline { color:#91a398; font-size:12px; }
+            QLabel#section { color:#dce9df; font-size:12px; font-weight:850; letter-spacing:1px; }
             QLabel#muted { color:#9aa99e; font-size:12px; }
-            QLabel#state { color:#f5fff7; font-size:20px; font-weight:800; }
-            QLabel#service { color:#e7f2e9; font-size:13px; font-weight:700; }
-            QLabel#pill { background:#10251a; color:#69ed91; border:1px solid #36794d; border-radius:12px; padding:8px 13px; font-size:11px; font-weight:800; }
-            QPushButton#power { background:qradialgradient(cx:.5,cy:.45,r:.75,stop:0 #123a21,stop:.72 #07140c,stop:1 #030806); color:#f4fff7; border:4px solid #65ef8d; border-radius:190px; font-size:25px; font-weight:900; padding:22px; }
-            QPushButton#power:hover { border-color:#a1ffb7; background:qradialgradient(cx:.5,cy:.45,r:.75,stop:0 #1b512c,stop:.72 #091b10,stop:1 #030806); }
+            QLabel#state { color:#f5fff7; font-size:19px; font-weight:800; }
+            QLabel#pill { background:rgba(12,35,20,225); color:#75ee96; border:1px solid #36794d; border-radius:12px; padding:8px 13px; font-size:11px; font-weight:800; }
+            QPushButton#power { background:qradialgradient(cx:.5,cy:.43,r:.78,stop:0 #17452a,stop:.48 #0b2413,stop:.82 #061009,stop:1 #030806); color:#f4fff7; border:3px solid #70ef91; border-radius:155px; font-size:23px; font-weight:900; padding:18px; }
+            QPushButton#power:hover { border-color:#b0ffc1; background:qradialgradient(cx:.5,cy:.43,r:.78,stop:0 #216238,stop:.48 #10321c,stop:.82 #07140c,stop:1 #030806); }
             QPushButton#power:pressed { background:#0b2113; }
             QPushButton#power:disabled { color:#7e9184; border-color:#385642; }
-            QPushButton#mode { text-align:left; background:#080f0b; color:#edf5ef; border:1px solid #203328; border-radius:15px; padding:15px 16px; font-size:14px; font-weight:700; min-height:62px; }
-            QPushButton#mode:hover { border-color:#4eaa68; }
-            QPushButton#mode:checked { background:#0b1b10; border:2px solid #61ed83; color:#fff; }
-            QPushButton#social { background:#0b120e; color:#f1f8f2; border:1px solid #263b2d; border-radius:14px; padding:13px; font-size:16px; font-weight:800; }
+            QPushButton#mode { text-align:left; background:rgba(7,14,10,224); color:#edf5ef; border:1px solid rgba(52,73,59,190); border-radius:14px; padding:10px 13px; font-size:13px; font-weight:700; min-height:54px; }
+            QPushButton#mode:hover { border-color:#4eaa68; background:rgba(12,28,17,238); }
+            QPushButton#mode:checked { background:rgba(10,34,17,245); border:2px solid #61ed83; color:#fff; }
+            QPushButton#social { background:rgba(7,14,10,228); color:#f1f8f2; border:1px solid #263b2d; border-radius:13px; padding:11px; font-size:14px; font-weight:800; }
             QPushButton#social:hover { border-color:#65df88; }
             QPushButton#clear { background:transparent; color:#c2d0c6; border:0; padding:7px; }
-            QComboBox { background:#09130c; color:#edf5ef; border:1px solid #3b6546; border-radius:9px; padding:9px; min-height:22px; }
+            QComboBox { background:#09130c; color:#edf5ef; border:1px solid #3b6546; border-radius:9px; padding:8px; min-height:20px; }
             QComboBox QAbstractItemView { background:#0b160f; color:#edf5ef; selection-background-color:#1d6034; }
-            QPlainTextEdit { background:rgba(2,7,4,235); color:#b8c8bc; border:1px solid #284532; border-radius:13px; padding:12px; font-family:Consolas; font-size:12px; }
+            QPlainTextEdit { background:rgba(2,7,4,236); color:#b8c8bc; border:1px solid rgba(53,83,60,185); border-radius:11px; padding:10px; font-family:Consolas; font-size:11px; }
         """)
 
         page = QWidget()
+        page.setStyleSheet("background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #070c09,stop:.48 #050907,stop:1 #030705);")
         outer = QVBoxLayout(page)
-        outer.setContentsMargins(24, 18, 24, 18)
-        outer.setSpacing(13)
+        outer.setContentsMargins(20, 14, 20, 13)
+        outer.setSpacing(10)
 
         header = QHBoxLayout()
+        header.setSpacing(12)
         logo = QLabel("⬡✓")
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo.setFixedSize(54, 54)
-        logo.setStyleSheet("color:#66ef8d;border:3px solid #58db7e;border-radius:17px;font-size:26px;font-weight:900;")
+        logo.setFixedSize(52, 52)
+        logo.setStyleSheet("color:#72ef91;border:3px solid #58db7e;border-radius:16px;font-size:25px;font-weight:900;background:rgba(5,17,9,180);")
         header.addWidget(logo)
         brand_col = QVBoxLayout()
-        brand_col.setSpacing(0)
+        brand_col.setSpacing(1)
         brand = QLabel("Dinasty-h")
         brand.setObjectName("brand")
         brand_col.addWidget(brand)
@@ -129,84 +131,95 @@ class MainWindow(QMainWindow):
         outer.addLayout(header)
 
         content = QHBoxLayout()
-        content.setSpacing(18)
+        content.setSpacing(15)
 
+        # Left artwork: portrait backdrop with the status card layered over it,
+        # plus the supplied "NAH, I'D FEED" image beneath.
         left = QVBoxLayout()
-        left.setSpacing(12)
-        photo_panel = QFrame()
-        photo_panel.setObjectName("panel")
-        photo_layout = QVBoxLayout(photo_panel)
-        photo_layout.setContentsMargins(5,5,5,5)
-        self.photo_art = QLabel()
-        self.photo_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.photo_art.setMinimumSize(300,190)
-        self.photo_art.setMaximumHeight(205)
+        left.setSpacing(10)
+        photo_stage = QFrame()
+        photo_stage.setObjectName("photoStage")
+        photo_grid = QGridLayout(photo_stage)
+        photo_grid.setContentsMargins(0,0,0,8)
+        portrait_label = QLabel()
+        portrait_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        portrait_label.setMinimumSize(290, 245)
+        portrait_label.setMaximumHeight(285)
         portrait = QPixmap(str(self.root / "assets" / "portrait.jpg"))
         if not portrait.isNull():
-            self.photo_art.setPixmap(portrait.scaled(330,205,Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation))
-        else:
-            self.photo_art.setText("DINASTY-H")
-        self.photo_art.setStyleSheet("border-radius:15px;background:#101812;")
-        photo_layout.addWidget(self.photo_art)
-        left.addWidget(photo_panel)
-
-        network = QFrame()
-        network.setObjectName("panel")
-        nc = QVBoxLayout(network)
-        nc.setContentsMargins(18,15,18,15)
-        nc.setSpacing(10)
-        nt = QLabel("〰  PROTECTION STATUS")
-        nt.setObjectName("section")
-        nc.addWidget(nt)
+            portrait_label.setPixmap(portrait.scaled(390,285,Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation))
+        portrait_label.setStyleSheet("background:#0b120d;border-radius:18px;")
+        photo_grid.addWidget(portrait_label,0,0)
+        self.status_card = QFrame()
+        self.status_card.setObjectName("panel")
+        status_layout = QVBoxLayout(self.status_card)
+        status_layout.setContentsMargins(15,12,15,12)
+        status_layout.setSpacing(7)
+        status_title = QLabel("⌁  PROTECTION STATUS")
+        status_title.setObjectName("section")
+        status_layout.addWidget(status_title)
         self.status = QLabel("Not Connected")
         self.status.setObjectName("state")
         self.status.setWordWrap(True)
-        nc.addWidget(self.status)
+        status_layout.addWidget(self.status)
         self.hint = QLabel("Your account is unprotected.")
         self.hint.setObjectName("muted")
         self.hint.setWordWrap(True)
-        nc.addWidget(self.hint)
-        left.addWidget(network)
+        status_layout.addWidget(self.hint)
+        self.status_card.setMaximumWidth(330)
+        photo_grid.addWidget(self.status_card,0,0,Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter)
+        left.addWidget(photo_stage,5)
 
         meme_panel = QFrame()
         meme_panel.setObjectName("panel")
-        ml = QVBoxLayout(meme_panel)
-        ml.setContentsMargins(5,5,5,5)
+        meme_layout = QVBoxLayout(meme_panel)
+        meme_layout.setContentsMargins(4,4,4,4)
         self.meme_art = QLabel()
         self.meme_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.meme_art.setMinimumSize(300,190)
+        self.meme_art.setMinimumHeight(155)
         self.meme_art.setMaximumHeight(205)
         meme = QPixmap(str(self.root / "assets" / "nah_id_feed.jpg"))
         if not meme.isNull():
-            self.meme_art.setPixmap(meme.scaled(330,205,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
-        self.meme_art.setStyleSheet("border-radius:15px;background:#101812;")
-        ml.addWidget(self.meme_art)
-        left.addWidget(meme_panel,1)
-        content.addLayout(left, 31)
+            self.meme_art.setPixmap(meme.scaled(330,195,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
+        self.meme_art.setStyleSheet("background:#090e0b;border-radius:14px;")
+        meme_layout.addWidget(self.meme_art)
+        left.addWidget(meme_panel,3)
+        content.addLayout(left,31)
 
         center = QVBoxLayout()
-        center.setSpacing(12)
+        center.setSpacing(10)
         center.addStretch(1)
-        self.power = QPushButton("⬡\nSTART\nPROTECTION")
+        halo = QFrame()
+        halo.setFixedSize(350,350)
+        halo.setStyleSheet("QFrame{background:rgba(10,28,16,75);border:1px solid rgba(103,231,135,90);border-radius:175px;}")
+        halo_layout = QVBoxLayout(halo)
+        halo_layout.setContentsMargins(18,18,18,18)
+        inner_halo = QFrame()
+        inner_halo.setStyleSheet("QFrame{background:rgba(5,17,9,80);border:1px solid rgba(103,231,135,105);border-radius:157px;}")
+        inner_layout = QVBoxLayout(inner_halo)
+        inner_layout.setContentsMargins(12,12,12,12)
+        self.power = QPushButton("⬡\\nSTART\\nPROTECTION")
         self.power.setObjectName("power")
-        self.power.setFixedSize(370,370)
+        self.power.setFixedSize(282,282)
         self.power.setCursor(Qt.CursorShape.PointingHandCursor)
         self.power.clicked.connect(self.toggle)
-        center.addWidget(self.power,0,Qt.AlignmentFlag.AlignHCenter)
+        inner_layout.addWidget(self.power,0,Qt.AlignmentFlag.AlignCenter)
+        halo_layout.addWidget(inner_halo)
+        center.addWidget(halo,0,Qt.AlignmentFlag.AlignHCenter)
         self.center_status = QLabel("DPI PROTECTION  ·  NO VPN")
         self.center_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.center_status.setStyleSheet("color:#69e98e;font-size:12px;font-weight:800;letter-spacing:1px;")
+        self.center_status.setStyleSheet("color:#69e98e;font-size:11px;font-weight:850;letter-spacing:1.2px;")
         center.addWidget(self.center_status)
         center.addStretch(1)
-        content.addLayout(center, 40)
+        content.addLayout(center,38)
 
         right = QVBoxLayout()
-        right.setSpacing(12)
+        right.setSpacing(10)
         strategy_card = QFrame()
         strategy_card.setObjectName("panel")
         sc = QVBoxLayout(strategy_card)
-        sc.setContentsMargins(18,18,18,18)
-        sc.setSpacing(10)
+        sc.setContentsMargins(15,15,15,15)
+        sc.setSpacing(8)
         st = QLabel("☷  STRATEGY SELECTION")
         st.setObjectName("section")
         sc.addWidget(st)
@@ -216,33 +229,35 @@ class MainWindow(QMainWindow):
         self.strategy.hide()
         self.mode_buttons = {}
         for key, title, detail in (
-            ("stealth","⚡   Stealth Mode","Maximum discretion  ·  RECOMMENDED"),
-            ("aggressive","⬡   Aggressive Mode","Stronger protection"),
-            ("balanced","◇   Balanced Mode","Optimal balance"),
-            ("custom","⚙   Custom Strategy","Configure manually"),
+            ("stealth","◉   ⚡   Stealth Mode","Maximum discretion  ·  RECOMMENDED"),
+            ("aggressive","◯   ⛨   Aggressive Mode","Stronger protection"),
+            ("balanced","◯   ◇   Balanced Mode","Optimal balance"),
+            ("custom","◯   ⚙   Custom Strategy","Configure manually"),
         ):
             btn = QPushButton(title + "\\n" + detail)
             btn.setObjectName("mode")
             btn.setCheckable(True)
+            btn.setFixedHeight(68)
             btn.clicked.connect(lambda checked=False, mode=key: self._select_visual_strategy(mode))
             self.mode_buttons[key] = btn
             sc.addWidget(btn)
         sc.addWidget(self.strategy)
-        note = QLabel("Choose how Dinasty-h tests DPI profiles.")
+        note = QLabel("Choose a profile to tune DPI filtering.")
         note.setObjectName("muted")
         note.setWordWrap(True)
         sc.addWidget(note)
         right.addWidget(strategy_card,1)
 
         socials = QHBoxLayout()
-        discord = QPushButton("◉  Discord")
+        socials.setSpacing(9)
+        discord = QPushButton("◉   Discord")
         discord.setObjectName("social")
-        youtube = QPushButton("▶  YouTube")
+        youtube = QPushButton("▶   YouTube")
         youtube.setObjectName("social")
         self.discord_state = QLabel("●  Not checked")
         self.youtube_state = QLabel("●  Not checked")
-        self.discord_state.setStyleSheet("color:#9aa99e;font-size:11px;")
-        self.youtube_state.setStyleSheet("color:#9aa99e;font-size:11px;")
+        self.discord_state.setStyleSheet("color:#9aa99e;font-size:10px;")
+        self.youtube_state.setStyleSheet("color:#9aa99e;font-size:10px;")
         discord.clicked.connect(lambda: __import__("webbrowser").open("https://discord.com"))
         youtube.clicked.connect(lambda: __import__("webbrowser").open("https://youtube.com"))
         socials.addWidget(discord)
@@ -256,18 +271,19 @@ class MainWindow(QMainWindow):
         connected_row = QHBoxLayout()
         connected_row.addStretch(1)
         self.connection_label = QLabel("●  Connected")
-        self.connection_label.setStyleSheet("color:#65e98b;font-size:14px;font-weight:700;")
+        self.connection_label.setStyleSheet("color:#65e98b;font-size:13px;font-weight:750;")
         connected_row.addWidget(self.connection_label)
         connected_row.addStretch(1)
         right.addLayout(connected_row)
         self._select_visual_strategy("stealth")
-        content.addLayout(right, 32)
+        content.addLayout(right,31)
         outer.addLayout(content,1)
 
         logs_panel = QFrame()
         logs_panel.setObjectName("panel")
         logs_layout = QVBoxLayout(logs_panel)
-        logs_layout.setContentsMargins(15,10,15,12)
+        logs_layout.setContentsMargins(13,8,13,9)
+        logs_layout.setSpacing(5)
         log_header = QHBoxLayout()
         log_title = QLabel("▤  LOGS")
         log_title.setObjectName("section")
@@ -281,14 +297,14 @@ class MainWindow(QMainWindow):
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumBlockCount(120)
-        self.log_view.setFixedHeight(112)
+        self.log_view.setFixedHeight(100)
         self.log_view.setPlaceholderText("Initializing protection module…")
         logs_layout.addWidget(self.log_view)
         outer.addWidget(logs_panel)
 
         foot = QLabel("DINASTY-H 3.2.2   ·   DPI BYPASS   ·   NO SYSTEM PROXY CHANGES")
         foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        foot.setStyleSheet("color:#66776b;font-size:10px;font-weight:700;letter-spacing:1px;")
+        foot.setStyleSheet("color:#607166;font-size:9px;font-weight:700;letter-spacing:1px;")
         outer.addWidget(foot)
         self.setCentralWidget(page)
 
