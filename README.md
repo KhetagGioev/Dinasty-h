@@ -1,39 +1,37 @@
 # Dinasty/h
 
-Windows desktop application prototype for managing a censorship-resilient connection.
+Dinasty/h is a Windows 10/11 x64 desktop launcher for the Flowseal Zapret2 DPI-bypass package, focused on Discord and YouTube.
 
-## Current status
-The desktop UI now supervises the official Psiphon ConsoleClient process and reads its JSON notices. It reports Connected only after Psiphon reports an active tunnel and the local HTTP proxy accepts a TCP connection.
+## Features
+- Minimal dark UI with a single ON/OFF power button.
+- Automatically tries the bundled upstream general strategy profiles until Discord and YouTube endpoint checks pass.
+- Allows selecting a specific strategy manually.
+- Stops only the winws2.exe process launched from this installation directory.
+- Does not install a permanent Windows service or change the Windows system proxy.
+- Does not require a VPN subscription or a separate Psiphon server.
 
-This is still an early local-proxy milestone, not a full-device VPN. The app does not bundle Psiphon binaries or provider configuration and does not change Windows system proxy settings.
+## Build
+Run PowerShell from this repository:
 
-## Architecture
-- Python 3.11 + PySide6 desktop interface.
-- Psiphon ConsoleClient is supplied separately from an official Psiphon distribution/authorization path.
-- Connection manager supervises the process, reads `ListeningHttpProxyPort` and `Tunnels` notices, and checks the local listener.
-- Initial milestone uses local HTTP proxy mode. Configure individual apps to use the displayed local proxy; not every desktop app honors Windows/web proxy settings.
-- PyInstaller packaging and GitHub Actions Windows build.
+    py -3.11 -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+    .\prepare-engine.ps1
+    python -m pip install pyinstaller
+    pyinstaller --noconfirm --clean --windowed --onedir --uac-admin --name Dinasty-h main.py
+    New-Item -ItemType Directory -Force dist\Dinasty-h\engine | Out-Null
+    Copy-Item engine\* dist\Dinasty-h\engine -Recurse -Force
+    iscc installer.iss
 
-## Setup
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-$env:PSIPHON_EXE = "C:\Path\To\ConsoleClient.exe"
-$env:PSIPHON_CONFIG = "C:\Path\To\authorized-client.config"
-python main.py
-```
+The installer output is dist\Dinasty-h-Setup.exe. Inno Setup 6 is required for the final installer.
 
-The configuration must be supplied by an official Psiphon distribution/authorization path. Do not use unofficial binaries or fabricate server entries, SponsorId, or PropagationChannelId values.
+## Runtime notes
+- Administrator permission is required because WinDivert loads a Windows packet-capture driver.
+- The bundled engine is x64. Windows 10/11 x64 is the supported target.
+- The automatic strategy check requests https://discord.com/api/v9/gateway and https://www.youtube.com/generate_204 directly, without using a configured HTTP proxy.
+- Flowseal recommends Secure DNS (DNS-over-HTTPS) in the browser or Windows 11. Dinasty/h does not silently alter DNS settings.
+- DPI strategies depend on the ISP and can stop working as filtering changes. No software can guarantee bypass on every network.
+- Antivirus software may flag WinDivert as a risk tool because it inspects packets. The installer does not disable antivirus or add exclusions.
 
-When connected, the app displays the local HTTP proxy address. It does not configure Windows or other apps automatically.
-
-## Upstream
-- https://github.com/Psiphon-Labs/psiphon-tunnel-core
-- https://github.com/Psiphon-Labs/psiphon-tunnel-core-binaries
-
-## Safety and limitations
-- The app must not claim to be connected unless the engine reports an active tunnel and the local proxy is listening.
-- The current milestone is local proxy mode, not a full-device VPN.
-- No Windows system proxy settings are changed.
-- Official Psiphon binaries/configuration are not redistributed by this repository.
+## Third-party licenses
+See THIRD_PARTY_NOTICES.txt and engine/LICENSE.txt. Upstream Flowseal source, scripts, lists, and binaries are included in the installed engine folder for attribution and license compliance.
