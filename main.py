@@ -8,17 +8,20 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 import psutil
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
-from PySide6.QtWidgets import QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
+    QPushButton, QPlainTextEdit, QVBoxLayout, QWidget
+)
 
 
 def application_root() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
-    return Path(__file__).resolve().parent
+    return Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 
 
 class ReachabilityCheck(QThread):
@@ -26,24 +29,24 @@ class ReachabilityCheck(QThread):
 
     def run(self) -> None:
         with ThreadPoolExecutor(max_workers=2) as pool:
-            discord = pool.submit(self._probe, "https://discord.com/api/v9/gateway")
-            youtube = pool.submit(self._probe, "https://www.youtube.com/generate_204")
-            try:
-                discord_ok = discord.result(timeout=8)
-            except Exception:
-                discord_ok = False
-            try:
-                youtube_ok = youtube.result(timeout=8)
-            except Exception:
-                youtube_ok = False
-        self.completed.emit(discord_ok, youtube_ok)
+            jobs = [
+                pool.submit(self._probe, "https://discord.com/api/v9/gateway"),
+                pool.submit(self._probe, "https://www.youtube.com/generate_204"),
+            ]
+            results = []
+            for job in jobs:
+                try:
+                    results.append(bool(job.result(timeout=9)))
+                except Exception:
+                    results.append(False)
+        self.completed.emit(results[0], results[1])
 
     @staticmethod
     def _probe(url: str) -> bool:
-        request = urllib.request.Request(url, headers={"User-Agent": "Dinasty-h/0.1 network-check"})
+        request = urllib.request.Request(url, headers={"User-Agent": "Dinasty-h/0.2 network-check"})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         try:
-            with opener.open(request, timeout=6) as response:
+            with opener.open(request, timeout=7) as response:
                 return 200 <= response.status < 400
         except (OSError, urllib.error.URLError, urllib.error.HTTPError, TimeoutError):
             return False
@@ -52,11 +55,11 @@ class ReachabilityCheck(QThread):
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Dinasty/h")
-        self.setMinimumSize(900, 680)
-        self.resize(960, 720)
         self.root = application_root()
         self.engine_root = self.root / "engine"
+        self.log_dir = self.root / "logs"
+        self.log_dir.mkdir(exist_ok=True)
+        self.log_path = self.log_dir / "dinasty-h.log"
         self._active = False
         self._starting = False
         self._auto_mode = False
@@ -66,185 +69,228 @@ class MainWindow(QMainWindow):
         self._startup_deadline = 0.0
         self._check_due = 0.0
         self._check_worker: ReachabilityCheck | None = None
-        self._manual_stop = False
         self._launcher: subprocess.Popen | None = None
+        self._launch_started = 0.0
+        self._manual_stop = False
+
+        self.setWindowTitle("Dinasty/h")
+        self.setMinimumSize(760, 650)
+        self.resize(820, 700)
+        self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
-            QMainWindow, QWidget { background:#080D0A; color:#F3F7F4; font-family:'Segoe UI'; }
-            QFrame#panel { background:#101914; border:1px solid #22352A; border-radius:18px; }
-            QLabel#brand { color:#F4F8F5; font-size:27px; font-weight:800; }
-            QLabel#brandMark { background:#153D2B; color:#63E6A7; border:1px solid #286747; border-radius:11px; font-size:19px; font-weight:900; }
-            QLabel#eyebrow { color:#779084; font-size:10px; font-weight:800; letter-spacing:2px; }
-            QLabel#muted { color:#8C9C92; font-size:12px; }
-            QLabel#mainStatus { color:#EAF4ED; font-size:16px; font-weight:800; }
-            QLabel#serviceName { color:#E9F1EB; font-size:14px; font-weight:700; }
-            QLabel#value { color:#DCE9E0; font-size:12px; font-weight:700; }
-            QLabel#pill { background:#10291D; color:#62DFA0; border:1px solid #24583D; border-radius:10px; padding:7px 12px; font-size:10px; font-weight:800; }
-            QLabel#dot { background:#26382D; border-radius:5px; min-width:10px; max-width:10px; min-height:10px; max-height:10px; }
-            QComboBox { background:#0A120D; color:#E8F0EA; border:1px solid #2B4033; border-radius:10px; padding:12px 14px; min-height:22px; font-size:13px; }
-            QComboBox:hover { border-color:#3D7657; }
-            QComboBox:disabled { color:#748278; }
-            QComboBox::drop-down { border:0; width:30px; }
-            QComboBox QAbstractItemView { background:#101914; color:#E8F0EA; selection-background-color:#1B563A; border:1px solid #2B4033; }
-            QPushButton#power { background:#123D2B; color:#65E7A8; border:2px solid #2D8057; border-radius:82px; font-size:25px; font-weight:900; }
-            QPushButton#power:hover { background:#185238; border-color:#4CB77C; }
-            QPushButton#power:pressed { background:#0B2A1D; }
-            QPushButton#power:disabled { background:#17231B; color:#738278; border-color:#2A3A30; }
+            QMainWindow, QWidget { background:#0b100e; color:#e7eee9; font-family:'Segoe UI'; }
+            QFrame#surface { background:#111a15; border:1px solid #25372d; border-radius:14px; }
+            QLabel#brand { font-size:25px; font-weight:750; color:#f2f7f3; }
+            QLabel#subbrand { color:#81958a; font-size:10px; font-weight:700; letter-spacing:2px; }
+            QLabel#section { color:#91a99a; font-size:10px; font-weight:800; letter-spacing:1.6px; }
+            QLabel#muted { color:#8da096; font-size:11px; }
+            QLabel#state { color:#eaf2ec; font-size:17px; font-weight:700; }
+            QLabel#service { color:#e8f0ea; font-size:14px; font-weight:700; }
+            QLabel#serviceState { color:#8fa398; font-size:11px; font-weight:700; }
+            QLabel#metric { color:#dce8df; font-size:12px; font-weight:600; }
+            QLabel#pill { background:#172a20; color:#6ee0a4; border:1px solid #2b6043; border-radius:9px; padding:7px 11px; font-size:10px; font-weight:800; }
+            QPushButton#power { background:#1b5137; color:#f2fff7; border:1px solid #3e9667; border-radius:12px; padding:15px 25px; font-size:16px; font-weight:800; }
+            QPushButton#power:hover { background:#246a47; }
+            QPushButton#power:disabled { background:#202b24; color:#77877d; border-color:#35443a; }
+            QPushButton#secondary { background:#17231c; color:#b8c9be; border:1px solid #314338; border-radius:8px; padding:7px 11px; font-size:10px; }
+            QPushButton#secondary:hover { border-color:#5a8b6b; color:#fff; }
+            QComboBox { background:#0c1410; color:#e7eee9; border:1px solid #304538; border-radius:8px; padding:10px 12px; min-height:20px; }
+            QComboBox:disabled { color:#718177; }
+            QComboBox QAbstractItemView { background:#111a15; color:#e7eee9; selection-background-color:#24583b; }
+            QPlainTextEdit { background:#0a100c; color:#a9c1b1; border:1px solid #26392d; border-radius:8px; padding:9px; font-family:Consolas; font-size:10px; }
         """)
-        root = QWidget()
-        outer = QVBoxLayout(root)
-        outer.setContentsMargins(34, 26, 34, 24)
-        outer.setSpacing(18)
+
+        page = QWidget()
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(26, 22, 26, 20)
+        outer.setSpacing(14)
+
         header = QHBoxLayout()
-        mark = QLabel("D")
-        mark.setObjectName("brandMark")
-        mark.setFixedSize(44, 44)
-        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header.addWidget(mark)
+        logo = QLabel("D")
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo.setFixedSize(42, 42)
+        logo.setStyleSheet("background:#173d2a;color:#70e1a5;border:1px solid #2d6948;border-radius:11px;font-size:19px;font-weight:900;")
+        header.addWidget(logo)
         brand_col = QVBoxLayout()
         brand_col.setSpacing(1)
         brand = QLabel("Dinasty/h")
         brand.setObjectName("brand")
         brand_col.addWidget(brand)
-        tagline = QLabel("CONNECTION CONTROL CENTER")
-        tagline.setObjectName("eyebrow")
-        brand_col.addWidget(tagline)
+        sub = QLabel("NETWORK CONTROL")
+        sub.setObjectName("subbrand")
+        brand_col.addWidget(sub)
         header.addLayout(brand_col)
         header.addStretch(1)
         self.header_pill = QLabel("●  READY")
         self.header_pill.setObjectName("pill")
         header.addWidget(self.header_pill)
         outer.addLayout(header)
-        body = QHBoxLayout()
-        body.setSpacing(18)
+
+        columns = QHBoxLayout()
+        columns.setSpacing(14)
         left = QVBoxLayout()
-        left.setSpacing(16)
+        left.setSpacing(14)
+
         control = QFrame()
-        control.setObjectName("panel")
-        c = QVBoxLayout(control)
-        c.setContentsMargins(26, 24, 26, 24)
-        c.setSpacing(12)
-        kicker = QLabel("CONNECTION CONTROL")
-        kicker.setObjectName("eyebrow")
-        c.addWidget(kicker)
-        self.power = QPushButton("ON")
-        self.power.setObjectName("power")
-        self.power.setFixedSize(164, 164)
-        self.power.clicked.connect(self.toggle)
-        c.addWidget(self.power, alignment=Qt.AlignmentFlag.AlignHCenter)
-        self.status = QLabel("READY TO CONNECT")
-        self.status.setObjectName("mainStatus")
-        self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        c.addWidget(self.status)
-        self.hint = QLabel("Press ON to find the best DPI strategy for your network.")
+        control.setObjectName("surface")
+        cc = QVBoxLayout(control)
+        cc.setContentsMargins(20, 19, 20, 18)
+        cc.setSpacing(13)
+        title = QLabel("CONNECTION")
+        title.setObjectName("section")
+        cc.addWidget(title)
+        self.status = QLabel("Ready to connect")
+        self.status.setObjectName("state")
+        cc.addWidget(self.status)
+        self.hint = QLabel("Start the engine to test the available DPI strategies.")
         self.hint.setObjectName("muted")
-        self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.hint.setWordWrap(True)
-        c.addWidget(self.hint)
-        left.addWidget(control, 3)
+        cc.addWidget(self.hint)
+        self.power = QPushButton("START PROTECTION")
+        self.power.setObjectName("power")
+        self.power.clicked.connect(self.toggle)
+        cc.addWidget(self.power)
+        left.addWidget(control)
+
         strategy_card = QFrame()
-        strategy_card.setObjectName("panel")
+        strategy_card.setObjectName("surface")
         sc = QVBoxLayout(strategy_card)
-        sc.setContentsMargins(20, 18, 20, 20)
-        sc.setSpacing(10)
-        strategy_title = QLabel("STRATEGY")
-        strategy_title.setObjectName("eyebrow")
-        sc.addWidget(strategy_title)
+        sc.setContentsMargins(20, 17, 20, 18)
+        sc.setSpacing(9)
+        st = QLabel("STRATEGY")
+        st.setObjectName("section")
+        sc.addWidget(st)
         self.strategy = QComboBox()
         self.strategy.addItem("Automatic selection", "auto")
         self._load_strategies()
         sc.addWidget(self.strategy)
-        strategy_note = QLabel("Auto tests available profiles and selects the first that reaches both services.")
-        strategy_note.setObjectName("muted")
-        strategy_note.setWordWrap(True)
-        sc.addWidget(strategy_note)
-        left.addWidget(strategy_card, 1)
-        body.addLayout(left, 11)
+        note = QLabel("Automatic mode tests profiles one by one and keeps the first that reaches both services.")
+        note.setObjectName("muted")
+        note.setWordWrap(True)
+        sc.addWidget(note)
+        left.addWidget(strategy_card)
+        columns.addLayout(left, 5)
+
         right = QVBoxLayout()
-        right.setSpacing(16)
+        right.setSpacing(14)
         network = QFrame()
-        network.setObjectName("panel")
+        network.setObjectName("surface")
         nc = QVBoxLayout(network)
-        nc.setContentsMargins(22, 22, 22, 22)
-        nc.setSpacing(17)
-        network_title = QLabel("NETWORK STATUS")
-        network_title.setObjectName("eyebrow")
-        nc.addWidget(network_title)
-        self.discord_state = QLabel("NOT CHECKED")
-        self.youtube_state = QLabel("NOT CHECKED")
-        self.discord_dot = QLabel()
-        self.youtube_dot = QLabel()
-        for dot in (self.discord_dot, self.youtube_dot):
-            dot.setObjectName("dot")
-        for name, detail, dot, state in (("Discord", "API gateway", self.discord_dot, self.discord_state), ("YouTube", "Video delivery", self.youtube_dot, self.youtube_state)):
+        nc.setContentsMargins(18, 18, 18, 18)
+        nc.setSpacing(14)
+        nt = QLabel("SERVICE CHECKS")
+        nt.setObjectName("section")
+        nc.addWidget(nt)
+        self.discord_state = QLabel("Not checked")
+        self.youtube_state = QLabel("Not checked")
+        for name, detail, state in (
+            ("Discord", "API gateway", self.discord_state),
+            ("YouTube", "Video delivery", self.youtube_state),
+        ):
             row = QHBoxLayout()
             icon = QLabel("D" if name == "Discord" else "▶")
             icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            icon.setFixedSize(38, 38)
-            icon.setStyleSheet("background:#17251C; color:#71DDA4; border:1px solid #294434; border-radius:10px; font-weight:900;")
+            icon.setFixedSize(34, 34)
+            icon.setStyleSheet("background:#1b2b21;color:#76dca3;border:1px solid #34523e;border-radius:9px;font-weight:800;")
             row.addWidget(icon)
             info = QVBoxLayout()
-            info.setSpacing(2)
-            title = QLabel(name)
-            title.setObjectName("serviceName")
-            sub = QLabel(detail)
-            sub.setObjectName("muted")
-            info.addWidget(title)
-            info.addWidget(sub)
+            info.setSpacing(1)
+            n = QLabel(name)
+            n.setObjectName("service")
+            d = QLabel(detail)
+            d.setObjectName("muted")
+            info.addWidget(n)
+            info.addWidget(d)
             row.addLayout(info)
             row.addStretch(1)
-            state.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            state.setObjectName("serviceState")
             row.addWidget(state)
-            row.addWidget(dot)
             nc.addLayout(row)
-        self.checks = QLabel("Checks run after the engine starts.")
-        self.checks.setObjectName("muted")
-        self.checks.setWordWrap(True)
-        nc.addWidget(self.checks)
-        right.addWidget(network, 2)
+        self.checks_note = QLabel("Checks begin after the engine starts.")
+        self.checks_note.setObjectName("muted")
+        self.checks_note.setWordWrap(True)
+        nc.addWidget(self.checks_note)
+        right.addWidget(network)
+
         engine = QFrame()
-        engine.setObjectName("panel")
+        engine.setObjectName("surface")
         ec = QVBoxLayout(engine)
-        ec.setContentsMargins(22, 20, 22, 20)
-        ec.setSpacing(13)
-        engine_title = QLabel("ENGINE INFORMATION")
-        engine_title.setObjectName("eyebrow")
-        ec.addWidget(engine_title)
-        for label, value in (("DPI ENGINE", "Zapret2 / WinDivert"), ("PLATFORM", "Windows 10/11 · x64"), ("MODE", "Local traffic filtering")):
+        ec.setContentsMargins(18, 17, 18, 17)
+        ec.setSpacing(10)
+        et = QLabel("ENGINE")
+        et.setObjectName("section")
+        ec.addWidget(et)
+        for label, value in (("DPI engine", "Zapret2 · WinDivert"), ("System", "Windows 10/11 · x64"), ("Network mode", "Local traffic filtering")):
             line = QHBoxLayout()
-            lab = QLabel(label)
-            lab.setObjectName("muted")
-            val = QLabel(value)
-            val.setObjectName("value")
-            line.addWidget(lab)
+            l = QLabel(label)
+            l.setObjectName("muted")
+            v = QLabel(value)
+            v.setObjectName("metric")
+            line.addWidget(l)
             line.addStretch(1)
-            line.addWidget(val)
+            line.addWidget(v)
             ec.addLayout(line)
-        right.addWidget(engine, 1)
-        body.addLayout(right, 9)
-        outer.addLayout(body, 1)
+        right.addWidget(engine)
+        columns.addLayout(right, 4)
+        outer.addLayout(columns)
+
+        log_header = QHBoxLayout()
+        log_title = QLabel("DIAGNOSTICS")
+        log_title.setObjectName("section")
+        log_header.addWidget(log_title)
+        log_header.addStretch(1)
+        self.open_log_button = QPushButton("OPEN LOG FILE")
+        self.open_log_button.setObjectName("secondary")
+        self.open_log_button.clicked.connect(self._open_log)
+        log_header.addWidget(self.open_log_button)
+        outer.addLayout(log_header)
+        self.log_view = QPlainTextEdit()
+        self.log_view.setReadOnly(True)
+        self.log_view.setMaximumBlockCount(120)
+        self.log_view.setFixedHeight(132)
+        self.log_view.setPlaceholderText("Startup and engine diagnostics will appear here.")
+        outer.addWidget(self.log_view)
+
         footer = QHBoxLayout()
-        foot_left = QLabel("DINASTY/H  ·  DPI BYPASS")
-        foot_left.setObjectName("eyebrow")
-        footer.addWidget(foot_left)
+        foot = QLabel("DINASTY/H  ·  DPI BYPASS  ·  NO VPN")
+        foot.setObjectName("subbrand")
+        footer.addWidget(foot)
         footer.addStretch(1)
-        foot_right = QLabel("NO VPN  ·  NO SYSTEM PROXY CHANGES")
-        foot_right.setObjectName("eyebrow")
-        footer.addWidget(foot_right)
+        disclaimer = QLabel("No system proxy changes")
+        disclaimer.setObjectName("muted")
+        footer.addWidget(disclaimer)
         outer.addLayout(footer)
-        self.setCentralWidget(root)
+        self.setCentralWidget(page)
 
         self.monitor = QTimer(self)
         self.monitor.timeout.connect(self._monitor_engine)
-        self.monitor.start(800)
+        self.monitor.start(500)
+        self._log("Application started.")
+        self._log(f"Install directory: {self.root}")
         self._restore_existing_engine()
+
+    def _log(self, message: str) -> None:
+        line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {message}"
+        try:
+            with self.log_path.open("a", encoding="utf-8") as stream:
+                stream.write(line + "\n")
+        except OSError:
+            pass
+        if hasattr(self, "log_view"):
+            self.log_view.appendPlainText(line)
+
+    def _open_log(self) -> None:
+        try:
+            os.startfile(str(self.log_path))
+        except (AttributeError, OSError) as exc:
+            self._log(f"Could not open log file: {exc}")
 
     def _load_strategies(self) -> None:
         scripts = sorted(self.engine_root.glob("general*.bat"), key=lambda p: (p.name.lower() != "general.bat", p.name.lower()))
         for script in scripts:
             self.strategy.addItem(script.stem, script.name)
         if not scripts:
-            self.status.setText("ENGINE FILES NOT FOUND")
-            self.hint.setText("Установочный пакет повреждён: отсутствуют файлы DPI engine.")
+            self.status_text_early = "Engine profiles not found"
 
     @staticmethod
     def _normal_path(value: str | None) -> str:
@@ -257,13 +303,15 @@ class MainWindow(QMainWindow):
         own: list[psutil.Process] = []
         foreign: list[psutil.Process] = []
         expected = self._normal_path(str(self._engine_executable()))
-        for proc in psutil.process_iter(["name", "exe"]):
+        for proc in psutil.process_iter(["name", "exe", "cmdline"]):
             try:
                 name = (proc.info.get("name") or "").lower()
                 if name not in {"winws2.exe", "winws.exe"}:
                     continue
                 exe = self._normal_path(proc.info.get("exe"))
-                if name == "winws2.exe" and exe == expected:
+                cmdline = " ".join(proc.info.get("cmdline") or []).lower()
+                expected_lower = expected.lower()
+                if exe == expected or expected_lower in cmdline:
                     own.append(proc)
                 else:
                     foreign.append(proc)
@@ -272,56 +320,53 @@ class MainWindow(QMainWindow):
         return own, foreign
 
     def _restore_existing_engine(self) -> None:
-        own, _foreign = self._find_engine_processes()
+        own, _ = self._find_engine_processes()
         if own:
             self._active = True
             self.strategy.setEnabled(False)
-            self.power.setText("OFF")
+            self.power.setText("STOP PROTECTION")
             self.header_pill.setText("●  ACTIVE")
-            self.status.setText("ENGINE ACTIVE")
-            self.hint.setText("Найден запущенный Dinasty/h DPI engine. Проверяю доступность сайтов…")
-            self._check_due = time.monotonic() + 2
+            self.status.setText("Engine process detected")
+            self.hint.setText("Checking Discord and YouTube reachability.")
+            self._log("Found an existing Dinasty/h winws2 process.")
+            self._check_due = time.monotonic() + 1
 
     def toggle(self) -> None:
-        if self._active or self._starting:
-            self.stop_engine()
-        else:
-            self.start_engine()
+        self.stop_engine() if self._active or self._starting else self.start_engine()
 
     def start_engine(self) -> None:
         if platform.machine().lower() not in {"amd64", "x86_64"}:
-            self.status.setText("UNSUPPORTED ARCHITECTURE")
-            self.hint.setText("Эта сборка движка предназначена для 64-битной Windows x64.")
+            self._reset_ui("Unsupported architecture", "This build requires 64-bit Windows.")
             return
-
         if not self._engine_executable().is_file():
-            self.status.setText("ENGINE NOT FOUND")
-            self.hint.setText("Переустанови Dinasty/h: отсутствует engine/bin/winws2.exe.")
+            self._reset_ui("Engine executable missing", f"File not found: {self._engine_executable()}")
+            self._log("ERROR: winws2.exe is missing from the installation.")
             return
-
         own, foreign = self._find_engine_processes()
         if own:
             self._active = True
             self.strategy.setEnabled(False)
-            self.power.setText("OFF")
-            self.status.setText("ENGINE ACTIVE")
+            self.power.setText("STOP PROTECTION")
             self._check_due = time.monotonic() + 1
+            self._log("Engine was already running.")
             return
         if foreign:
-            self.status.setText("ANOTHER DPI ENGINE DETECTED")
-            self.hint.setText("Останови другой Zapret или GoodbyeDPI, затем снова нажми ON.")
+            self._reset_ui("Another DPI engine detected", "Stop the other Zapret/GoodbyeDPI instance before starting Dinasty/h.")
+            self._log("Startup blocked: another winws process was detected.")
             return
 
-        selected = self.strategy.currentData()
         self._manual_stop = False
         self.strategy.setEnabled(False)
-        self.power.setText("OFF")
+        self.power.setText("STOPPING…")
+        self.power.setEnabled(True)
         self.header_pill.setText("●  STARTING")
-
+        self._log("Starting selected strategy.")
+        selected = self.strategy.currentData()
         if selected == "auto":
             scripts = sorted(self.engine_root.glob("general*.bat"), key=lambda p: (p.name.lower() != "general.bat", p.name.lower()))
             if not scripts:
-                self._reset_ui("NO STRATEGIES FOUND", "В установочном пакете отсутствуют профили запуска.")
+                self._reset_ui("No strategy profiles", "The installer does not contain general*.bat profiles.")
+                self._log("ERROR: no strategy batch files found.")
                 return
             self._auto_mode = True
             self._auto_candidates = scripts
@@ -330,7 +375,8 @@ class MainWindow(QMainWindow):
         else:
             script = self.engine_root / str(selected)
             if not script.is_file():
-                self._reset_ui("STRATEGY NOT FOUND", "Выбранный профиль отсутствует в папке движка.")
+                self._reset_ui("Strategy not found", f"Missing file: {script}")
+                self._log(f"ERROR: selected strategy does not exist: {script}")
                 return
             self._auto_mode = False
             self._launch_strategy(script)
@@ -340,38 +386,49 @@ class MainWindow(QMainWindow):
             return
         if self._auto_index >= len(self._auto_candidates):
             self._auto_mode = False
-            self._reset_ui("ПРОФИЛЬ НЕ НАЙДЕН", "Автоподбор завершён. Проверь Secure DNS в браузере или попробуй другую сеть.")
+            self._reset_ui("No working profile found", "All profiles were tested. Open Diagnostics and share the log for troubleshooting.")
+            self._log("Auto-selection finished: no profile passed both endpoint checks.")
             return
         script = self._auto_candidates[self._auto_index]
         self._auto_index += 1
-        self.status.setText(f"AUTO SELECT {self._auto_index}/{len(self._auto_candidates)}")
-        self.hint.setText(f"Проверяю профиль: {script.stem}")
-        self._set_service_state(None, None, "CHECKING…")
+        self.status.setText(f"Testing profile {self._auto_index}/{len(self._auto_candidates)}")
+        self.hint.setText(f"Current profile: {script.stem}")
+        self._set_service_state(None, None, "CHECKING")
+        self._log(f"Trying strategy: {script.name}")
         self._launch_strategy(script)
 
     def _launch_strategy(self, script: Path) -> None:
         self._current_script = script
         self._starting = True
         self._active = False
-        self._startup_deadline = time.monotonic() + 18
+        self._launch_started = time.monotonic()
+        self._startup_deadline = self._launch_started + 30
         self._check_due = 0
         try:
             command = os.environ.get("COMSPEC", "cmd.exe")
-            self._launcher = subprocess.Popen(
-                [command, "/d", "/c", f'call "{script.name}"'],
-                cwd=str(self.engine_root),
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                close_fds=True,
-            )
+            with self.log_path.open("a", encoding="utf-8") as output:
+                output.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} {script.name} ---\n")
+                output.flush()
+                self._launcher = subprocess.Popen(
+                    [command, "/d", "/c", f'call "{script.name}"'],
+                    cwd=str(self.engine_root),
+                    stdout=output,
+                    stderr=subprocess.STDOUT,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    close_fds=True,
+                )
         except OSError as exc:
             self._starting = False
+            self._log(f"LAUNCH ERROR: {type(exc).__name__}: {exc}")
             if self._auto_mode:
                 self._start_next_auto()
             else:
-                self._reset_ui("LAUNCH FAILED", str(exc))
+                self._reset_ui("Could not launch strategy", str(exc))
             return
-        self.status.setText("STARTING ENGINE")
-        self.hint.setText("Загружаю WinDivert и запускаю выбранную стратегию…")
+        self.status.setText("Starting engine…")
+        self.hint.setText("Waiting for WinDivert and winws2 process.")
+        self.power.setText("CANCEL START")
+        self._log(f"Launcher started (PID {self._launcher.pid}); waiting for winws2.exe.")
 
     def _monitor_engine(self) -> None:
         own, _foreign = self._find_engine_processes()
@@ -380,88 +437,94 @@ class MainWindow(QMainWindow):
                 self._starting = False
                 self._active = True
                 self.header_pill.setText("●  ACTIVE")
-                self.status.setText("ENGINE ACTIVE")
-                self.hint.setText("Проверяю соединение с Discord и YouTube…")
-                self._check_due = time.monotonic() + 5
+                self.status.setText("Engine is running")
+                self.hint.setText(f"Profile {self._current_script.stem if self._current_script else ''} started. Checking services…")
+                self.power.setText("STOP PROTECTION")
+                self._log(f"Detected winws2 process(es): {', '.join(str(p.pid) for p in own)}.")
+                self._check_due = time.monotonic() + 4
             elif time.monotonic() > self._startup_deadline:
+                exit_code = self._launcher.poll() if self._launcher else None
                 self._starting = False
+                self._log(f"STARTUP TIMEOUT: winws2 was not detected after 30 seconds; launcher exit code={exit_code}.")
                 self._stop_own_processes()
                 if self._auto_mode:
+                    self._log("Profile failed to start; moving to next profile.")
                     self._start_next_auto()
                 else:
-                    self._reset_ui("ENGINE FAILED TO START", "Windows не запустила WinDivert. Проверь права администратора и антивирус.")
+                    self._reset_ui("Engine did not start", f"No winws2 process detected. Launcher exit code: {exit_code}. See dinasty-h.log.")
             return
 
         if self._active and not own and (self._check_worker is None or not self._check_worker.isRunning()):
             self._active = False
+            self._log("Engine process exited unexpectedly.")
             if self._auto_mode:
                 self._start_next_auto()
             else:
-                self._reset_ui("CONNECTION STOPPED", "Процесс DPI engine завершился.")
-
+                self._reset_ui("Engine stopped unexpectedly", "The winws2 process exited. Open the diagnostics log.")
         if self._active and self._check_due and time.monotonic() >= self._check_due:
             if self._check_worker is None or not self._check_worker.isRunning():
                 self._run_reachability_check()
 
     def _run_reachability_check(self) -> None:
         self._check_due = 0
+        self._log("Checking Discord API and YouTube endpoint.")
         worker = ReachabilityCheck(self)
         worker.completed.connect(self._on_reachability_result)
         self._check_worker = worker
         worker.start()
 
     def _set_service_state(self, discord_ok: bool | None, youtube_ok: bool | None, note: str | None = None) -> None:
-        for state, dot, result in ((self.discord_state, self.discord_dot, discord_ok), (self.youtube_state, self.youtube_dot, youtube_ok)):
+        for state, result in ((self.discord_state, discord_ok), (self.youtube_state, youtube_ok)):
             if note:
                 state.setText(note)
-                state.setStyleSheet("color:#D8B66A;")
-                dot.setStyleSheet("background:#C69B43;")
+                state.setStyleSheet("color:#d8b66a;")
             elif result is None:
-                state.setText("NOT CHECKED")
-                state.setStyleSheet("color:#8C9C92;")
-                dot.setStyleSheet("background:#26382D;")
+                state.setText("Not checked")
+                state.setStyleSheet("color:#8fa398;")
             elif result:
-                state.setText("CONNECTED")
-                state.setStyleSheet("color:#62DFA0;")
-                dot.setStyleSheet("background:#52D58F;")
+                state.setText("REACHABLE")
+                state.setStyleSheet("color:#70dfa2;")
             else:
-                state.setText("UNREACHABLE")
-                state.setStyleSheet("color:#F08A80;")
-                dot.setStyleSheet("background:#D76A60;")
-        self.checks.setText("Live endpoint checks · refreshed automatically while connected")
+                state.setText("BLOCKED")
+                state.setStyleSheet("color:#ee8b82;")
 
     def _on_reachability_result(self, discord_ok: bool, youtube_ok: bool) -> None:
         self._set_service_state(discord_ok, youtube_ok)
+        self._log(f"Endpoint result: Discord={'OK' if discord_ok else 'FAILED'}, YouTube={'OK' if youtube_ok else 'FAILED'}.")
         if not self._active:
             return
         if discord_ok and youtube_ok:
             self._auto_mode = False
-            current = self._current_script.stem if self._current_script else "профиль"
+            profile = self._current_script.stem if self._current_script else "selected profile"
             self.header_pill.setText("●  PROTECTED")
-            self.status.setText("BOTH SERVICES REACHABLE")
-            self.hint.setText(f"Рабочая стратегия: {current}. Нажми OFF для отключения.")
+            self.status.setText("Both services are reachable")
+            self.hint.setText(f"Working profile: {profile}.")
+            self.power.setText("STOP PROTECTION")
             self._check_due = time.monotonic() + 60
             return
         if self._auto_mode:
-            self.status.setText("TRYING NEXT STRATEGY")
-            self.hint.setText("Текущий профиль не открыл оба сервиса. Переключаюсь…")
+            self.status.setText("Trying next profile…")
+            self.hint.setText("This profile did not reach both services. Switching strategy.")
+            self._log("Current profile did not pass both checks; stopping it before next profile.")
             self._stop_own_processes()
             self._active = False
-            QTimer.singleShot(1200, self._start_next_auto)
+            QTimer.singleShot(1000, self._start_next_auto)
             return
         self.header_pill.setText("●  LIMITED")
-        self.status.setText("ENGINE ACTIVE · LIMITED ACCESS")
-        self.hint.setText("Не все проверки прошли. Попробуй другой профиль или включи Secure DNS в браузере.")
+        self.status.setText("Engine running · limited access")
+        self.hint.setText("One or more checks failed. Review the log and try another profile.")
+        self.power.setText("STOP PROTECTION")
         self._check_due = time.monotonic() + 45
 
     def stop_engine(self) -> None:
         self._manual_stop = True
         self._auto_mode = False
         self._starting = False
+        self._log("Stop requested by user.")
         self._stop_own_processes()
         self._active = False
         self._set_service_state(None, None)
-        self._reset_ui("DISCONNECTED", "Dinasty/h stopped. Windows network settings were not changed.")
+        self._reset_ui("Disconnected", "Dinasty/h has stopped. Windows proxy and DNS settings were not changed.")
 
     def _stop_own_processes(self) -> None:
         if self._launcher is not None and self._launcher.poll() is None:
@@ -474,19 +537,21 @@ class MainWindow(QMainWindow):
                 except OSError:
                     pass
         self._launcher = None
-        own, _foreign = self._find_engine_processes()
+        own, _ = self._find_engine_processes()
         for proc in own:
             try:
                 proc.terminate()
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                pass
+                self._log(f"Sent stop to winws process PID {proc.pid}.")
+            except (psutil.NoSuchProcess, psutil.AccessDenied) as exc:
+                self._log(f"Could not stop PID {proc.pid}: {exc}")
         if own:
             _gone, alive = psutil.wait_procs(own, timeout=2.5)
             for proc in alive:
                 try:
                     proc.kill()
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    pass
+                    self._log(f"Force-stopped Dinasty/h winws process PID {proc.pid}.")
+                except (psutil.NoSuchProcess, psutil.AccessDenied) as exc:
+                    self._log(f"Could not force-stop PID {proc.pid}: {exc}")
             if alive:
                 psutil.wait_procs(alive, timeout=1.5)
 
@@ -496,10 +561,11 @@ class MainWindow(QMainWindow):
         self.status.setText(status)
         self.header_pill.setText("●  READY")
         self.hint.setText(message)
-        self.power.setText("ON")
+        self.power.setText("START PROTECTION")
+        self.power.setEnabled(True)
         self.strategy.setEnabled(True)
 
-    def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+    def closeEvent(self, event) -> None:  # noqa: N802
         self._manual_stop = True
         self._auto_mode = False
         self._stop_own_processes()
