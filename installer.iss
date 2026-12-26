@@ -1,5 +1,5 @@
 #define AppName "Dinasty/h"
-#define AppVersion "0.1.0"
+#define AppVersion "3.2.2"
 #define AppPublisher "Dinasty/h"
 #define AppExeName "Dinasty-h.exe"
 

@@ -37,6 +37,8 @@ jobs:
         shell: pwsh
         run: |
           python -m compileall -q .
+          if (!(Test-Path "assets\\portrait.jpg")) { throw "Missing portrait artwork" }
+          if (!(Test-Path "assets\\nah_id_feed.jpg")) { throw "Missing meme artwork" }
           if (!(Test-Path "engine\bin\winws2.exe")) { throw "Missing winws2.exe" }
           if (!(Test-Path "engine\bin\WinDivert64.sys")) { throw "Missing WinDivert64.sys" }
           if (!(Get-ChildItem engine -Filter "general*.bat" -File)) { throw "Missing strategy scripts" }

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import psutil
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QPlainTextEdit, QVBoxLayout, QWidget
@@ -73,53 +73,54 @@ class MainWindow(QMainWindow):
         self._launch_started = 0.0
         self._manual_stop = False
 
-        self.setWindowTitle("Dinasty/h")
-        self.setMinimumSize(760, 760)
-        self.resize(860, 900)
+        self.setWindowTitle("Dinasty-h 3.2.2")
+        self.setMinimumSize(1180, 760)
+        self.resize(1440, 900)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
-            QMainWindow, QWidget { background:#0b100e; color:#e7eee9; font-family:'Segoe UI'; }
-            QFrame#surface { background:#111a15; border:1px solid #25372d; border-radius:16px; }
-            QLabel#brand { font-size:26px; font-weight:800; color:#f2f7f3; }
-            QLabel#subbrand { color:#81958a; font-size:10px; font-weight:700; letter-spacing:2px; }
-            QLabel#section { color:#91a99a; font-size:10px; font-weight:800; letter-spacing:1.6px; }
-            QLabel#muted { color:#8da096; font-size:11px; }
-            QLabel#state { color:#f0f7f2; font-size:20px; font-weight:800; }
-            QLabel#service { color:#e8f0ea; font-size:14px; font-weight:750; }
-            QLabel#serviceState { color:#8fa398; font-size:10px; font-weight:800; }
-            QLabel#metric { color:#dce8df; font-size:12px; font-weight:600; }
-            QLabel#pill { background:#172a20; color:#6ee0a4; border:1px solid #2b6043; border-radius:10px; padding:7px 11px; font-size:10px; font-weight:800; }
-            QPushButton#power { background:#174c32; color:#f2fff7; border:2px solid #48a875; border-radius:112px; font-size:19px; font-weight:900; padding:0px; }
-            QPushButton#power:hover { background:#206640; border-color:#70d99d; }
-            QPushButton#power:pressed { background:#123b28; }
-            QPushButton#power:disabled { background:#202b24; color:#77877d; border-color:#35443a; }
-            QPushButton#secondary { background:#17231c; color:#b8c9be; border:1px solid #314338; border-radius:8px; padding:7px 11px; font-size:10px; }
-            QPushButton#secondary:hover { border-color:#5a8b6b; color:#fff; }
-            QComboBox { background:#0c1410; color:#e7eee9; border:1px solid #304538; border-radius:9px; padding:10px 12px; min-height:20px; }
-            QComboBox:disabled { color:#718177; }
-            QComboBox QAbstractItemView { background:#111a15; color:#e7eee9; selection-background-color:#24583b; }
-            QPlainTextEdit { background:#0a100c; color:#a9c1b1; border:1px solid #26392d; border-radius:9px; padding:9px; font-family:Consolas; font-size:10px; }
+            QMainWindow, QWidget { background:#050907; color:#edf5ef; font-family:'Segoe UI'; }
+            QFrame#panel { background:rgba(5,12,8,238); border:1px solid #244832; border-radius:20px; }
+            QLabel#brand { font-size:27px; font-weight:850; color:#f4fff7; }
+            QLabel#tagline { color:#62e58c; font-size:12px; }
+            QLabel#section { color:#a5b8aa; font-size:12px; font-weight:800; letter-spacing:1px; }
+            QLabel#muted { color:#9aa99e; font-size:12px; }
+            QLabel#state { color:#f5fff7; font-size:20px; font-weight:800; }
+            QLabel#service { color:#e7f2e9; font-size:13px; font-weight:700; }
+            QLabel#pill { background:#10251a; color:#69ed91; border:1px solid #36794d; border-radius:12px; padding:8px 13px; font-size:11px; font-weight:800; }
+            QPushButton#power { background:qradialgradient(cx:.5,cy:.45,r:.75,stop:0 #123a21,stop:.72 #07140c,stop:1 #030806); color:#f4fff7; border:4px solid #65ef8d; border-radius:190px; font-size:25px; font-weight:900; padding:22px; }
+            QPushButton#power:hover { border-color:#a1ffb7; background:qradialgradient(cx:.5,cy:.45,r:.75,stop:0 #1b512c,stop:.72 #091b10,stop:1 #030806); }
+            QPushButton#power:pressed { background:#0b2113; }
+            QPushButton#power:disabled { color:#7e9184; border-color:#385642; }
+            QPushButton#mode { text-align:left; background:#080f0b; color:#edf5ef; border:1px solid #203328; border-radius:15px; padding:15px 16px; font-size:14px; font-weight:700; min-height:62px; }
+            QPushButton#mode:hover { border-color:#4eaa68; }
+            QPushButton#mode:checked { background:#0b1b10; border:2px solid #61ed83; color:#fff; }
+            QPushButton#social { background:#0b120e; color:#f1f8f2; border:1px solid #263b2d; border-radius:14px; padding:13px; font-size:16px; font-weight:800; }
+            QPushButton#social:hover { border-color:#65df88; }
+            QPushButton#clear { background:transparent; color:#c2d0c6; border:0; padding:7px; }
+            QComboBox { background:#09130c; color:#edf5ef; border:1px solid #3b6546; border-radius:9px; padding:9px; min-height:22px; }
+            QComboBox QAbstractItemView { background:#0b160f; color:#edf5ef; selection-background-color:#1d6034; }
+            QPlainTextEdit { background:rgba(2,7,4,235); color:#b8c8bc; border:1px solid #284532; border-radius:13px; padding:12px; font-family:Consolas; font-size:12px; }
         """)
 
         page = QWidget()
         outer = QVBoxLayout(page)
-        outer.setContentsMargins(26, 20, 26, 18)
+        outer.setContentsMargins(24, 18, 24, 18)
         outer.setSpacing(13)
 
         header = QHBoxLayout()
-        logo = QLabel("D")
+        logo = QLabel("⬡✓")
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo.setFixedSize(44, 44)
-        logo.setStyleSheet("background:#173d2a;color:#70e1a5;border:1px solid #2d6948;border-radius:12px;font-size:20px;font-weight:900;")
+        logo.setFixedSize(54, 54)
+        logo.setStyleSheet("color:#66ef8d;border:3px solid #58db7e;border-radius:17px;font-size:26px;font-weight:900;")
         header.addWidget(logo)
         brand_col = QVBoxLayout()
-        brand_col.setSpacing(1)
-        brand = QLabel("Dinasty/h")
+        brand_col.setSpacing(0)
+        brand = QLabel("Dinasty-h")
         brand.setObjectName("brand")
         brand_col.addWidget(brand)
-        sub = QLabel("NETWORK CONTROL")
-        sub.setObjectName("subbrand")
-        brand_col.addWidget(sub)
+        tagline = QLabel("Protect your vibe.")
+        tagline.setObjectName("tagline")
+        brand_col.addWidget(tagline)
         header.addLayout(brand_col)
         header.addStretch(1)
         self.header_pill = QLabel("●  READY")
@@ -127,150 +128,164 @@ class MainWindow(QMainWindow):
         header.addWidget(self.header_pill)
         outer.addLayout(header)
 
-        hero = QFrame()
-        hero.setObjectName("surface")
-        hero_layout = QVBoxLayout(hero)
-        hero_layout.setContentsMargins(24, 20, 24, 22)
-        hero_layout.setSpacing(10)
-        connection_title = QLabel("CONNECTION")
-        connection_title.setObjectName("section")
-        connection_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        hero_layout.addWidget(connection_title)
-        self.status = QLabel("Ready to connect")
-        self.status.setObjectName("state")
-        self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.status.setWordWrap(True)
-        self.status.setMinimumHeight(34)
-        hero_layout.addWidget(self.status)
-        self.hint = QLabel("Start protection to find a working DPI strategy.")
-        self.hint.setObjectName("muted")
-        self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.hint.setWordWrap(True)
-        hero_layout.addWidget(self.hint)
-        hero_layout.addStretch(1)
-        self.power = QPushButton("START\nPROTECTION")
-        self.power.setObjectName("power")
-        self.power.setFixedSize(224, 224)
-        self.power.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.power.clicked.connect(self.toggle)
-        hero_layout.addWidget(self.power, 0, Qt.AlignmentFlag.AlignHCenter)
-        power_caption = QLabel("DPI PROTECTION · NO VPN")
-        power_caption.setObjectName("subbrand")
-        power_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        hero_layout.addWidget(power_caption)
-        hero_layout.addStretch(1)
-        outer.addWidget(hero, 1)
+        content = QHBoxLayout()
+        content.setSpacing(18)
 
-        service_row = QHBoxLayout()
-        service_row.setSpacing(13)
+        left = QVBoxLayout()
+        left.setSpacing(12)
+        photo_panel = QFrame()
+        photo_panel.setObjectName("panel")
+        photo_layout = QVBoxLayout(photo_panel)
+        photo_layout.setContentsMargins(5,5,5,5)
+        self.photo_art = QLabel()
+        self.photo_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.photo_art.setMinimumSize(300,190)
+        self.photo_art.setMaximumHeight(205)
+        portrait = QPixmap(str(self.root / "assets" / "portrait.jpg"))
+        if not portrait.isNull():
+            self.photo_art.setPixmap(portrait.scaled(330,205,Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation))
+        else:
+            self.photo_art.setText("DINASTY-H")
+        self.photo_art.setStyleSheet("border-radius:15px;background:#101812;")
+        photo_layout.addWidget(self.photo_art)
+        left.addWidget(photo_panel)
+
         network = QFrame()
-        network.setObjectName("surface")
+        network.setObjectName("panel")
         nc = QVBoxLayout(network)
-        nc.setContentsMargins(18, 15, 18, 15)
-        nc.setSpacing(12)
-        nt = QLabel("SERVICE CHECKS")
+        nc.setContentsMargins(18,15,18,15)
+        nc.setSpacing(10)
+        nt = QLabel("〰  PROTECTION STATUS")
         nt.setObjectName("section")
         nc.addWidget(nt)
-        self.discord_state = QLabel("Not checked")
-        self.youtube_state = QLabel("Not checked")
-        for name, detail, state in (
-            ("Discord", "API gateway", self.discord_state),
-            ("YouTube", "Video delivery", self.youtube_state),
-        ):
-            row = QHBoxLayout()
-            icon = QLabel("D" if name == "Discord" else "▶")
-            icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            icon.setFixedSize(34, 34)
-            icon.setStyleSheet("background:#1b2b21;color:#76dca3;border:1px solid #34523e;border-radius:10px;font-weight:800;")
-            row.addWidget(icon)
-            info = QVBoxLayout()
-            info.setSpacing(1)
-            n = QLabel(name)
-            n.setObjectName("service")
-            d = QLabel(detail)
-            d.setObjectName("muted")
-            info.addWidget(n)
-            info.addWidget(d)
-            row.addLayout(info)
-            row.addStretch(1)
-            state.setObjectName("serviceState")
-            row.addWidget(state)
-            nc.addLayout(row)
-        self.checks_note = QLabel("Checks begin after the engine starts.")
-        self.checks_note.setObjectName("muted")
-        self.checks_note.setWordWrap(True)
-        nc.addWidget(self.checks_note)
-        service_row.addWidget(network, 1)
+        self.status = QLabel("Not Connected")
+        self.status.setObjectName("state")
+        self.status.setWordWrap(True)
+        nc.addWidget(self.status)
+        self.hint = QLabel("Your account is unprotected.")
+        self.hint.setObjectName("muted")
+        self.hint.setWordWrap(True)
+        nc.addWidget(self.hint)
+        left.addWidget(network)
 
+        meme_panel = QFrame()
+        meme_panel.setObjectName("panel")
+        ml = QVBoxLayout(meme_panel)
+        ml.setContentsMargins(5,5,5,5)
+        self.meme_art = QLabel()
+        self.meme_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.meme_art.setMinimumSize(300,190)
+        self.meme_art.setMaximumHeight(205)
+        meme = QPixmap(str(self.root / "assets" / "nah_id_feed.jpg"))
+        if not meme.isNull():
+            self.meme_art.setPixmap(meme.scaled(330,205,Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
+        self.meme_art.setStyleSheet("border-radius:15px;background:#101812;")
+        ml.addWidget(self.meme_art)
+        left.addWidget(meme_panel,1)
+        content.addLayout(left, 31)
+
+        center = QVBoxLayout()
+        center.setSpacing(12)
+        center.addStretch(1)
+        self.power = QPushButton("⬡\nSTART\nPROTECTION")
+        self.power.setObjectName("power")
+        self.power.setFixedSize(370,370)
+        self.power.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.power.clicked.connect(self.toggle)
+        center.addWidget(self.power,0,Qt.AlignmentFlag.AlignHCenter)
+        self.center_status = QLabel("DPI PROTECTION  ·  NO VPN")
+        self.center_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.center_status.setStyleSheet("color:#69e98e;font-size:12px;font-weight:800;letter-spacing:1px;")
+        center.addWidget(self.center_status)
+        center.addStretch(1)
+        content.addLayout(center, 40)
+
+        right = QVBoxLayout()
+        right.setSpacing(12)
         strategy_card = QFrame()
-        strategy_card.setObjectName("surface")
+        strategy_card.setObjectName("panel")
         sc = QVBoxLayout(strategy_card)
-        sc.setContentsMargins(18, 15, 18, 15)
-        sc.setSpacing(9)
-        st = QLabel("STRATEGY")
+        sc.setContentsMargins(18,18,18,18)
+        sc.setSpacing(10)
+        st = QLabel("☷  STRATEGY SELECTION")
         st.setObjectName("section")
         sc.addWidget(st)
         self.strategy = QComboBox()
-        self.strategy.addItem("Automatic selection", "auto")
+        self.strategy.addItem("Automatic selection · recommended", "auto")
         self._load_strategies()
+        self.strategy.hide()
+        self.mode_buttons = {}
+        for key, title, detail in (
+            ("stealth","⚡   Stealth Mode","Maximum discretion  ·  RECOMMENDED"),
+            ("aggressive","⬡   Aggressive Mode","Stronger protection"),
+            ("balanced","◇   Balanced Mode","Optimal balance"),
+            ("custom","⚙   Custom Strategy","Configure manually"),
+        ):
+            btn = QPushButton(title + "\\n" + detail)
+            btn.setObjectName("mode")
+            btn.setCheckable(True)
+            btn.clicked.connect(lambda checked=False, mode=key: self._select_visual_strategy(mode))
+            self.mode_buttons[key] = btn
+            sc.addWidget(btn)
         sc.addWidget(self.strategy)
-        note = QLabel("Auto tests profiles and keeps the first one that reaches both services.")
+        note = QLabel("Choose how Dinasty-h tests DPI profiles.")
         note.setObjectName("muted")
         note.setWordWrap(True)
         sc.addWidget(note)
-        service_row.addWidget(strategy_card, 1)
-        outer.addLayout(service_row)
+        right.addWidget(strategy_card,1)
 
-        engine = QFrame()
-        engine.setObjectName("surface")
-        ec = QVBoxLayout(engine)
-        ec.setContentsMargins(18, 13, 18, 13)
-        ec.setSpacing(8)
-        et = QLabel("ENGINE")
-        et.setObjectName("section")
-        ec.addWidget(et)
-        engine_line = QHBoxLayout()
-        for label, value in (("DPI engine", "Zapret2 · WinDivert"), ("System", "Windows 10/11 · x64"), ("Network mode", "Local traffic filtering")):
-            item = QVBoxLayout()
-            item.setSpacing(2)
-            l = QLabel(label)
-            l.setObjectName("muted")
-            v = QLabel(value)
-            v.setObjectName("metric")
-            item.addWidget(l)
-            item.addWidget(v)
-            engine_line.addLayout(item, 1)
-        ec.addLayout(engine_line)
-        outer.addWidget(engine)
+        socials = QHBoxLayout()
+        discord = QPushButton("◉  Discord")
+        discord.setObjectName("social")
+        youtube = QPushButton("▶  YouTube")
+        youtube.setObjectName("social")
+        self.discord_state = QLabel("●  Not checked")
+        self.youtube_state = QLabel("●  Not checked")
+        self.discord_state.setStyleSheet("color:#9aa99e;font-size:11px;")
+        self.youtube_state.setStyleSheet("color:#9aa99e;font-size:11px;")
+        discord.clicked.connect(lambda: __import__("webbrowser").open("https://discord.com"))
+        youtube.clicked.connect(lambda: __import__("webbrowser").open("https://youtube.com"))
+        socials.addWidget(discord)
+        socials.addWidget(youtube)
+        right.addLayout(socials)
+        connected_row = QHBoxLayout()
+        connected_row.addStretch(1)
+        self.connection_label = QLabel("●  Connected")
+        self.connection_label.setStyleSheet("color:#65e98b;font-size:14px;font-weight:700;")
+        connected_row.addWidget(self.connection_label)
+        connected_row.addStretch(1)
+        right.addLayout(connected_row)
+        self._select_visual_strategy("stealth")
+        content.addLayout(right, 32)
+        outer.addLayout(content,1)
 
+        logs_panel = QFrame()
+        logs_panel.setObjectName("panel")
+        logs_layout = QVBoxLayout(logs_panel)
+        logs_layout.setContentsMargins(15,10,15,12)
         log_header = QHBoxLayout()
-        log_title = QLabel("DIAGNOSTICS")
+        log_title = QLabel("▤  LOGS")
         log_title.setObjectName("section")
         log_header.addWidget(log_title)
         log_header.addStretch(1)
-        self.open_log_button = QPushButton("OPEN LOG FILE")
-        self.open_log_button.setObjectName("secondary")
-        self.open_log_button.clicked.connect(self._open_log)
-        log_header.addWidget(self.open_log_button)
-        outer.addLayout(log_header)
+        clear_logs = QPushButton("♜  Clear Logs")
+        clear_logs.setObjectName("clear")
+        clear_logs.clicked.connect(self._clear_logs)
+        log_header.addWidget(clear_logs)
+        logs_layout.addLayout(log_header)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumBlockCount(120)
-        self.log_view.setFixedHeight(92)
-        self.log_view.setPlaceholderText("Startup and engine diagnostics will appear here.")
-        outer.addWidget(self.log_view)
+        self.log_view.setFixedHeight(112)
+        self.log_view.setPlaceholderText("Initializing protection module…")
+        logs_layout.addWidget(self.log_view)
+        outer.addWidget(logs_panel)
 
-        footer = QHBoxLayout()
-        foot = QLabel("DINASTY/H  ·  DPI BYPASS")
-        foot.setObjectName("subbrand")
-        footer.addWidget(foot)
-        footer.addStretch(1)
-        disclaimer = QLabel("No system proxy changes")
-        disclaimer.setObjectName("muted")
-        footer.addWidget(disclaimer)
-        outer.addLayout(footer)
+        foot = QLabel("DINASTY-H 3.2.2   ·   DPI BYPASS   ·   NO SYSTEM PROXY CHANGES")
+        foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        foot.setStyleSheet("color:#66776b;font-size:10px;font-weight:700;letter-spacing:1px;")
+        outer.addWidget(foot)
         self.setCentralWidget(page)
-
 
         self.monitor = QTimer(self)
         self.monitor.timeout.connect(self._monitor_engine)
@@ -278,6 +293,29 @@ class MainWindow(QMainWindow):
         self._log("Application started.")
         self._log(f"Install directory: {self.root}")
         self._restore_existing_engine()
+
+
+    def _select_visual_strategy(self, mode: str) -> None:
+        for key, button in self.mode_buttons.items():
+            button.setChecked(key == mode)
+        if mode == "stealth":
+            self.strategy.setCurrentIndex(0)
+            self.strategy.hide()
+        elif mode == "aggressive":
+            self.strategy.setCurrentIndex(1 if self.strategy.count() > 1 else 0)
+            self.strategy.hide()
+        elif mode == "balanced":
+            self.strategy.setCurrentIndex(2 if self.strategy.count() > 2 else (1 if self.strategy.count() > 1 else 0))
+            self.strategy.hide()
+        else:
+            self.strategy.show()
+
+    def _clear_logs(self) -> None:
+        self.log_view.clear()
+        try:
+            self.log_path.write_text("", encoding="utf-8")
+        except OSError as exc:
+            self._log(f"Could not clear log file: {exc}")
 
     def _log(self, message: str) -> None:
         line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {message}"
@@ -336,6 +374,7 @@ class MainWindow(QMainWindow):
             self.strategy.setEnabled(False)
             self.power.setText("STOP\nPROTECTION")
             self.header_pill.setText("●  ACTIVE")
+            self.connection_label.setText("●  Checking…")
             self.status.setText("Подбираю подходящие трусы …")
             self.hint.setText("Checking Discord and YouTube reachability.")
             self._log("Found an existing Dinasty/h winws2 process.")
@@ -507,6 +546,7 @@ class MainWindow(QMainWindow):
             self._auto_mode = False
             profile = self._current_script.stem if self._current_script else "selected profile"
             self.header_pill.setText("●  PROTECTED")
+            self.connection_label.setText("●  Connected")
             self.status.setText("Подключение успешно! Трусы не порваны!")
             self.hint.setText(f"Working profile: {profile}.")
             self.power.setText("STOP\nPROTECTION")
@@ -521,6 +561,7 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(1000, self._start_next_auto)
             return
         self.header_pill.setText("●  LIMITED")
+        self.connection_label.setText("●  Limited")
         self.status.setText("Трусы порваны(")
         self.hint.setText("One or more checks failed. Review the log and try another profile.")
         self.power.setText("STOP\nPROTECTION")
@@ -568,8 +609,9 @@ class MainWindow(QMainWindow):
     def _reset_ui(self, status: str, message: str) -> None:
         self._active = False
         self._starting = False
-        self.status.setText("Ready to connect" if status == "Disconnected" else "Трусы порваны(")
+        self.status.setText("Not Connected" if status == "Disconnected" else "Трусы порваны(")
         self.header_pill.setText("●  READY")
+        self.connection_label.setText("●  Not connected")
         self.hint.setText(message)
         self.power.setText("START\nPROTECTION")
         self.power.setEnabled(True)
