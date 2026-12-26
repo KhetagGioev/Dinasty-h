@@ -287,7 +287,7 @@ class MainWindow(QMainWindow):
             ("balanced","◯   ◇   Balanced Mode","Optimal balance"),
             ("custom","◯   ⚙   Custom Strategy","Configure manually"),
         ):
-            btn = QPushButton(title + "\\n" + detail)
+            btn = QPushButton(title + "\n" + detail)
             btn.setObjectName("mode")
             btn.setCheckable(True)
             btn.setFixedHeight(68)
