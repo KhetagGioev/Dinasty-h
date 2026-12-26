@@ -303,6 +303,13 @@ class MainWindow(QMainWindow):
         left_space.setStyleSheet("background:transparent;border:0;")
         content.addWidget(left_space, 32)
 
+        # Internal status labels remain available to the engine state machine;
+        # visible connection state is shown in the header and service indicators.
+        self.status = QLabel("Not Connected", page)
+        self.hint = QLabel("Your account is unprotected.", page)
+        self.status.hide()
+        self.hint.hide()
+
         center = QVBoxLayout()
         center.setSpacing(10)
         center.addStretch(1)
