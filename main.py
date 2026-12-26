@@ -248,6 +248,11 @@ class MainWindow(QMainWindow):
         socials.addWidget(discord)
         socials.addWidget(youtube)
         right.addLayout(socials)
+        service_states = QHBoxLayout()
+        service_states.addWidget(self.discord_state)
+        service_states.addStretch(1)
+        service_states.addWidget(self.youtube_state)
+        right.addLayout(service_states)
         connected_row = QHBoxLayout()
         connected_row.addStretch(1)
         self.connection_label = QLabel("●  Connected")
@@ -308,6 +313,8 @@ class MainWindow(QMainWindow):
             self.strategy.setCurrentIndex(2 if self.strategy.count() > 2 else (1 if self.strategy.count() > 1 else 0))
             self.strategy.hide()
         else:
+            if self.strategy.currentIndex() == 0 and self.strategy.count() > 1:
+                self.strategy.setCurrentIndex(1)
             self.strategy.show()
 
     def _clear_logs(self) -> None:
