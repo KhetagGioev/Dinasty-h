@@ -74,42 +74,43 @@ class MainWindow(QMainWindow):
         self._manual_stop = False
 
         self.setWindowTitle("Dinasty/h")
-        self.setMinimumSize(760, 650)
-        self.resize(820, 700)
+        self.setMinimumSize(760, 760)
+        self.resize(860, 900)
         self.setFont(QFont("Segoe UI", 10))
         self.setStyleSheet("""
             QMainWindow, QWidget { background:#0b100e; color:#e7eee9; font-family:'Segoe UI'; }
-            QFrame#surface { background:#111a15; border:1px solid #25372d; border-radius:14px; }
-            QLabel#brand { font-size:25px; font-weight:750; color:#f2f7f3; }
+            QFrame#surface { background:#111a15; border:1px solid #25372d; border-radius:16px; }
+            QLabel#brand { font-size:26px; font-weight:800; color:#f2f7f3; }
             QLabel#subbrand { color:#81958a; font-size:10px; font-weight:700; letter-spacing:2px; }
             QLabel#section { color:#91a99a; font-size:10px; font-weight:800; letter-spacing:1.6px; }
             QLabel#muted { color:#8da096; font-size:11px; }
-            QLabel#state { color:#eaf2ec; font-size:17px; font-weight:700; }
-            QLabel#service { color:#e8f0ea; font-size:14px; font-weight:700; }
-            QLabel#serviceState { color:#8fa398; font-size:11px; font-weight:700; }
+            QLabel#state { color:#f0f7f2; font-size:20px; font-weight:800; }
+            QLabel#service { color:#e8f0ea; font-size:14px; font-weight:750; }
+            QLabel#serviceState { color:#8fa398; font-size:10px; font-weight:800; }
             QLabel#metric { color:#dce8df; font-size:12px; font-weight:600; }
-            QLabel#pill { background:#172a20; color:#6ee0a4; border:1px solid #2b6043; border-radius:9px; padding:7px 11px; font-size:10px; font-weight:800; }
-            QPushButton#power { background:#1b5137; color:#f2fff7; border:1px solid #3e9667; border-radius:12px; padding:15px 25px; font-size:16px; font-weight:800; }
-            QPushButton#power:hover { background:#246a47; }
+            QLabel#pill { background:#172a20; color:#6ee0a4; border:1px solid #2b6043; border-radius:10px; padding:7px 11px; font-size:10px; font-weight:800; }
+            QPushButton#power { background:#174c32; color:#f2fff7; border:2px solid #48a875; border-radius:112px; font-size:19px; font-weight:900; padding:0px; }
+            QPushButton#power:hover { background:#206640; border-color:#70d99d; }
+            QPushButton#power:pressed { background:#123b28; }
             QPushButton#power:disabled { background:#202b24; color:#77877d; border-color:#35443a; }
             QPushButton#secondary { background:#17231c; color:#b8c9be; border:1px solid #314338; border-radius:8px; padding:7px 11px; font-size:10px; }
             QPushButton#secondary:hover { border-color:#5a8b6b; color:#fff; }
-            QComboBox { background:#0c1410; color:#e7eee9; border:1px solid #304538; border-radius:8px; padding:10px 12px; min-height:20px; }
+            QComboBox { background:#0c1410; color:#e7eee9; border:1px solid #304538; border-radius:9px; padding:10px 12px; min-height:20px; }
             QComboBox:disabled { color:#718177; }
             QComboBox QAbstractItemView { background:#111a15; color:#e7eee9; selection-background-color:#24583b; }
-            QPlainTextEdit { background:#0a100c; color:#a9c1b1; border:1px solid #26392d; border-radius:8px; padding:9px; font-family:Consolas; font-size:10px; }
+            QPlainTextEdit { background:#0a100c; color:#a9c1b1; border:1px solid #26392d; border-radius:9px; padding:9px; font-family:Consolas; font-size:10px; }
         """)
 
         page = QWidget()
         outer = QVBoxLayout(page)
-        outer.setContentsMargins(26, 22, 26, 20)
-        outer.setSpacing(14)
+        outer.setContentsMargins(26, 20, 26, 18)
+        outer.setSpacing(13)
 
         header = QHBoxLayout()
         logo = QLabel("D")
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        logo.setFixedSize(42, 42)
-        logo.setStyleSheet("background:#173d2a;color:#70e1a5;border:1px solid #2d6948;border-radius:11px;font-size:19px;font-weight:900;")
+        logo.setFixedSize(44, 44)
+        logo.setStyleSheet("background:#173d2a;color:#70e1a5;border:1px solid #2d6948;border-radius:12px;font-size:20px;font-weight:900;")
         header.addWidget(logo)
         brand_col = QVBoxLayout()
         brand_col.setSpacing(1)
@@ -126,58 +127,45 @@ class MainWindow(QMainWindow):
         header.addWidget(self.header_pill)
         outer.addLayout(header)
 
-        columns = QHBoxLayout()
-        columns.setSpacing(14)
-        left = QVBoxLayout()
-        left.setSpacing(14)
-
-        control = QFrame()
-        control.setObjectName("surface")
-        cc = QVBoxLayout(control)
-        cc.setContentsMargins(20, 19, 20, 18)
-        cc.setSpacing(13)
-        title = QLabel("CONNECTION")
-        title.setObjectName("section")
-        cc.addWidget(title)
+        hero = QFrame()
+        hero.setObjectName("surface")
+        hero_layout = QVBoxLayout(hero)
+        hero_layout.setContentsMargins(24, 20, 24, 22)
+        hero_layout.setSpacing(10)
+        connection_title = QLabel("CONNECTION")
+        connection_title.setObjectName("section")
+        connection_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(connection_title)
         self.status = QLabel("Ready to connect")
         self.status.setObjectName("state")
-        cc.addWidget(self.status)
-        self.hint = QLabel("Start the engine to test the available DPI strategies.")
+        self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.status.setWordWrap(True)
+        self.status.setMinimumHeight(34)
+        hero_layout.addWidget(self.status)
+        self.hint = QLabel("Start protection to find a working DPI strategy.")
         self.hint.setObjectName("muted")
+        self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.hint.setWordWrap(True)
-        cc.addWidget(self.hint)
-        self.power = QPushButton("START PROTECTION")
+        hero_layout.addWidget(self.hint)
+        self.power = QPushButton("START\nPROTECTION")
         self.power.setObjectName("power")
+        self.power.setFixedSize(224, 224)
+        self.power.setCursor(Qt.CursorShape.PointingHandCursor)
         self.power.clicked.connect(self.toggle)
-        cc.addWidget(self.power)
-        left.addWidget(control)
+        hero_layout.addWidget(self.power, 0, Qt.AlignmentFlag.AlignHCenter)
+        power_caption = QLabel("DPI PROTECTION · NO VPN")
+        power_caption.setObjectName("subbrand")
+        power_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hero_layout.addWidget(power_caption)
+        outer.addWidget(hero, 1)
 
-        strategy_card = QFrame()
-        strategy_card.setObjectName("surface")
-        sc = QVBoxLayout(strategy_card)
-        sc.setContentsMargins(20, 17, 20, 18)
-        sc.setSpacing(9)
-        st = QLabel("STRATEGY")
-        st.setObjectName("section")
-        sc.addWidget(st)
-        self.strategy = QComboBox()
-        self.strategy.addItem("Automatic selection", "auto")
-        self._load_strategies()
-        sc.addWidget(self.strategy)
-        note = QLabel("Automatic mode tests profiles one by one and keeps the first that reaches both services.")
-        note.setObjectName("muted")
-        note.setWordWrap(True)
-        sc.addWidget(note)
-        left.addWidget(strategy_card)
-        columns.addLayout(left, 5)
-
-        right = QVBoxLayout()
-        right.setSpacing(14)
+        service_row = QHBoxLayout()
+        service_row.setSpacing(13)
         network = QFrame()
         network.setObjectName("surface")
         nc = QVBoxLayout(network)
-        nc.setContentsMargins(18, 18, 18, 18)
-        nc.setSpacing(14)
+        nc.setContentsMargins(18, 15, 18, 15)
+        nc.setSpacing(12)
         nt = QLabel("SERVICE CHECKS")
         nt.setObjectName("section")
         nc.addWidget(nt)
@@ -191,7 +179,7 @@ class MainWindow(QMainWindow):
             icon = QLabel("D" if name == "Discord" else "▶")
             icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
             icon.setFixedSize(34, 34)
-            icon.setStyleSheet("background:#1b2b21;color:#76dca3;border:1px solid #34523e;border-radius:9px;font-weight:800;")
+            icon.setStyleSheet("background:#1b2b21;color:#76dca3;border:1px solid #34523e;border-radius:10px;font-weight:800;")
             row.addWidget(icon)
             info = QVBoxLayout()
             info.setSpacing(1)
@@ -210,29 +198,48 @@ class MainWindow(QMainWindow):
         self.checks_note.setObjectName("muted")
         self.checks_note.setWordWrap(True)
         nc.addWidget(self.checks_note)
-        right.addWidget(network)
+        service_row.addWidget(network, 1)
+
+        strategy_card = QFrame()
+        strategy_card.setObjectName("surface")
+        sc = QVBoxLayout(strategy_card)
+        sc.setContentsMargins(18, 15, 18, 15)
+        sc.setSpacing(9)
+        st = QLabel("STRATEGY")
+        st.setObjectName("section")
+        sc.addWidget(st)
+        self.strategy = QComboBox()
+        self.strategy.addItem("Automatic selection", "auto")
+        self._load_strategies()
+        sc.addWidget(self.strategy)
+        note = QLabel("Auto tests profiles and keeps the first one that reaches both services.")
+        note.setObjectName("muted")
+        note.setWordWrap(True)
+        sc.addWidget(note)
+        service_row.addWidget(strategy_card, 1)
+        outer.addLayout(service_row)
 
         engine = QFrame()
         engine.setObjectName("surface")
         ec = QVBoxLayout(engine)
-        ec.setContentsMargins(18, 17, 18, 17)
-        ec.setSpacing(10)
+        ec.setContentsMargins(18, 13, 18, 13)
+        ec.setSpacing(8)
         et = QLabel("ENGINE")
         et.setObjectName("section")
         ec.addWidget(et)
+        engine_line = QHBoxLayout()
         for label, value in (("DPI engine", "Zapret2 · WinDivert"), ("System", "Windows 10/11 · x64"), ("Network mode", "Local traffic filtering")):
-            line = QHBoxLayout()
+            item = QVBoxLayout()
+            item.setSpacing(2)
             l = QLabel(label)
             l.setObjectName("muted")
             v = QLabel(value)
             v.setObjectName("metric")
-            line.addWidget(l)
-            line.addStretch(1)
-            line.addWidget(v)
-            ec.addLayout(line)
-        right.addWidget(engine)
-        columns.addLayout(right, 4)
-        outer.addLayout(columns)
+            item.addWidget(l)
+            item.addWidget(v)
+            engine_line.addLayout(item, 1)
+        ec.addLayout(engine_line)
+        outer.addWidget(engine)
 
         log_header = QHBoxLayout()
         log_title = QLabel("DIAGNOSTICS")
@@ -247,12 +254,12 @@ class MainWindow(QMainWindow):
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumBlockCount(120)
-        self.log_view.setFixedHeight(132)
+        self.log_view.setFixedHeight(92)
         self.log_view.setPlaceholderText("Startup and engine diagnostics will appear here.")
         outer.addWidget(self.log_view)
 
         footer = QHBoxLayout()
-        foot = QLabel("DINASTY/H  ·  DPI BYPASS  ·  NO VPN")
+        foot = QLabel("DINASTY/H  ·  DPI BYPASS")
         foot.setObjectName("subbrand")
         footer.addWidget(foot)
         footer.addStretch(1)
@@ -261,6 +268,7 @@ class MainWindow(QMainWindow):
         footer.addWidget(disclaimer)
         outer.addLayout(footer)
         self.setCentralWidget(page)
+
 
         self.monitor = QTimer(self)
         self.monitor.timeout.connect(self._monitor_engine)
@@ -324,9 +332,9 @@ class MainWindow(QMainWindow):
         if own:
             self._active = True
             self.strategy.setEnabled(False)
-            self.power.setText("STOP PROTECTION")
+            self.power.setText("STOP\nPROTECTION")
             self.header_pill.setText("●  ACTIVE")
-            self.status.setText("Engine process detected")
+            self.status.setText("Подбираю подходящие трусы …")
             self.hint.setText("Checking Discord and YouTube reachability.")
             self._log("Found an existing Dinasty/h winws2 process.")
             self._check_due = time.monotonic() + 1
@@ -346,7 +354,7 @@ class MainWindow(QMainWindow):
         if own:
             self._active = True
             self.strategy.setEnabled(False)
-            self.power.setText("STOP PROTECTION")
+            self.power.setText("STOP\nPROTECTION")
             self._check_due = time.monotonic() + 1
             self._log("Engine was already running.")
             return
@@ -357,7 +365,7 @@ class MainWindow(QMainWindow):
 
         self._manual_stop = False
         self.strategy.setEnabled(False)
-        self.power.setText("STOPPING…")
+        self.power.setText("STARTING…")
         self.power.setEnabled(True)
         self.header_pill.setText("●  STARTING")
         self._log("Starting selected strategy.")
@@ -391,7 +399,7 @@ class MainWindow(QMainWindow):
             return
         script = self._auto_candidates[self._auto_index]
         self._auto_index += 1
-        self.status.setText(f"Testing profile {self._auto_index}/{len(self._auto_candidates)}")
+        self.status.setText("Подбираю подходящие трусы …")
         self.hint.setText(f"Current profile: {script.stem}")
         self._set_service_state(None, None, "CHECKING")
         self._log(f"Trying strategy: {script.name}")
@@ -425,9 +433,9 @@ class MainWindow(QMainWindow):
             else:
                 self._reset_ui("Could not launch strategy", str(exc))
             return
-        self.status.setText("Starting engine…")
+        self.status.setText("Подбираю подходящие трусы …")
         self.hint.setText("Waiting for WinDivert and winws2 process.")
-        self.power.setText("CANCEL START")
+        self.power.setText("CANCEL\nSTART")
         self._log(f"Launcher started (PID {self._launcher.pid}); waiting for winws2.exe.")
 
     def _monitor_engine(self) -> None:
@@ -437,9 +445,9 @@ class MainWindow(QMainWindow):
                 self._starting = False
                 self._active = True
                 self.header_pill.setText("●  ACTIVE")
-                self.status.setText("Engine is running")
+                self.status.setText("Подбираю подходящие трусы …")
                 self.hint.setText(f"Profile {self._current_script.stem if self._current_script else ''} started. Checking services…")
-                self.power.setText("STOP PROTECTION")
+                self.power.setText("STOP\nPROTECTION")
                 self._log(f"Detected winws2 process(es): {', '.join(str(p.pid) for p in own)}.")
                 self._check_due = time.monotonic() + 4
             elif time.monotonic() > self._startup_deadline:
@@ -497,13 +505,13 @@ class MainWindow(QMainWindow):
             self._auto_mode = False
             profile = self._current_script.stem if self._current_script else "selected profile"
             self.header_pill.setText("●  PROTECTED")
-            self.status.setText("Both services are reachable")
+            self.status.setText("Подключение успешно! Трусы не порваны!")
             self.hint.setText(f"Working profile: {profile}.")
-            self.power.setText("STOP PROTECTION")
+            self.power.setText("STOP\nPROTECTION")
             self._check_due = time.monotonic() + 60
             return
         if self._auto_mode:
-            self.status.setText("Trying next profile…")
+            self.status.setText("Подбираю подходящие трусы …")
             self.hint.setText("This profile did not reach both services. Switching strategy.")
             self._log("Current profile did not pass both checks; stopping it before next profile.")
             self._stop_own_processes()
@@ -511,9 +519,9 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(1000, self._start_next_auto)
             return
         self.header_pill.setText("●  LIMITED")
-        self.status.setText("Engine running · limited access")
+        self.status.setText("Трусы порваны(")
         self.hint.setText("One or more checks failed. Review the log and try another profile.")
-        self.power.setText("STOP PROTECTION")
+        self.power.setText("STOP\nPROTECTION")
         self._check_due = time.monotonic() + 45
 
     def stop_engine(self) -> None:
@@ -558,10 +566,10 @@ class MainWindow(QMainWindow):
     def _reset_ui(self, status: str, message: str) -> None:
         self._active = False
         self._starting = False
-        self.status.setText(status)
+        self.status.setText("Ready to connect" if status == "Disconnected" else "Трусы порваны(")
         self.header_pill.setText("●  READY")
         self.hint.setText(message)
-        self.power.setText("START PROTECTION")
+        self.power.setText("START\nPROTECTION")
         self.power.setEnabled(True)
         self.strategy.setEnabled(True)
 
