@@ -31,24 +31,46 @@ class ProtectionButton(QPushButton):
         self.setFixedSize(330, 330)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self._pulse_phase = 0.0
+        self._pulsing = False
+        self._pulse_timer = QTimer(self)
+        self._pulse_timer.setInterval(35)
+        self._pulse_timer.timeout.connect(self._advance_pulse)
 
-    def paintEvent(self, event) -> None:
+    def set_pulsing(self, enabled: bool) -> None:
+        self._pulsing = enabled
+        if enabled and not self._pulse_timer.isActive():
+            self._pulse_timer.start()
+        elif not enabled and self._pulse_timer.isActive():
+            self._pulse_timer.stop()
+            self._pulse_phase = 0.0
+        self.update()
+
+    def _advance_pulse(self) -> None:
+        self._pulse_phase = (self._pulse_phase + 0.055) % (2 * 3.141592653589793)
+        self.update()
+
+    def paintEvent(self, event) -> None
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         cx, cy = self.width()/2, self.height()/2
         radius = min(self.width(), self.height()) * .405
-        halo = QRadialGradient(cx, cy, radius*1.48)
-        halo.setColorAt(0, QColor(22,105,47,105))
-        halo.setColorAt(.58, QColor(12,63,28,62))
+        pulse = (0.5 + 0.5 * __import__("math").sin(self._pulse_phase)) if self._pulsing else 0.0
+        halo_radius = radius * (1.48 + 0.10 * pulse)
+        halo = QRadialGradient(cx, cy, halo_radius)
+        halo.setColorAt(0, QColor(22,105,47, min(190, int(105 + 65 * pulse))))
+        halo.setColorAt(.58, QColor(12,63,28, min(115, int(62 + 45 * pulse))))
         halo.setColorAt(1, QColor(3,10,5,0))
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(halo)
-        p.drawEllipse(int(cx-radius*1.48), int(cy-radius*1.48), int(radius*2.96), int(radius*2.96))
+        p.drawEllipse(int(cx-halo_radius), int(cy-halo_radius), int(halo_radius*2), int(halo_radius*2))
         for factor, alpha, width in ((1.28,75,1.2),(1.16,125,1.8),(1.04,235,2.8)):
             rr = radius*factor
             p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(QColor(91,239,133,alpha), width))
-            p.drawEllipse(int(cx-rr), int(cy-rr), int(rr*2), int(rr*2))
+            ring_alpha = min(255, int(alpha + (35 * pulse if factor > 1.1 else 12 * pulse)))
+            scale = 1 + 0.025 * pulse
+            p.setPen(QPen(QColor(91,239,133,ring_alpha), width + (0.7 * pulse if factor > 1.1 else 0)))
+            p.drawEllipse(int(cx-rr*scale), int(cy-rr*scale), int(rr*2*scale), int(rr*2*scale))
         fill = QRadialGradient(cx, cy-radius*.15, radius*1.3)
         fill.setColorAt(0, QColor(19,75,35,250))
         fill.setColorAt(.58, QColor(8,34,16,250))
@@ -523,6 +545,7 @@ class MainWindow(QMainWindow):
             self._active = True
             self.strategy.setEnabled(False)
             self.power.setText("STOP\nPROTECTION")
+            self.power.set_pulsing(True)
             self._check_due = time.monotonic() + 1
             self._log("Engine was already running.")
             return
@@ -534,10 +557,15 @@ class MainWindow(QMainWindow):
         self._manual_stop = False
         self.strategy.setEnabled(False)
         self.power.setText("STARTING…")
+        self.power.set_pulsing(True)
         self.power.setEnabled(True)
         self.header_pill.setText("●  STARTING")
         self._log("Starting selected strategy.")
         selected = self.strategy.currentData()
+        # Never construct an engine/None path when the combo has no data.
+        if selected in (None, ""):
+            self._log("WARNING: no strategy selected; falling back to automatic profile selection.")
+            selected = "auto"
         if selected == "auto":
             scripts = sorted(self.engine_root.glob("general*.bat"), key=lambda p: (p.name.lower() != "general.bat", p.name.lower()))
             if not scripts:
@@ -613,6 +641,7 @@ class MainWindow(QMainWindow):
                 self._starting = False
                 self._active = True
                 self.header_pill.setText("●  ACTIVE")
+                self.power.set_pulsing(True)
                 self.status.setText("Подбираю подходящие трусы …")
                 self.hint.setText(f"Profile {self._current_script.stem if self._current_script else ''} started. Checking services…")
                 self.power.setText("STOP\nPROTECTION")
@@ -741,6 +770,7 @@ class MainWindow(QMainWindow):
         self.connection_label.setText("●  Not connected")
         self.hint.setText(message)
         self.power.setText("START\nPROTECTION")
+        self.power.set_pulsing(False)
         self.power.setEnabled(True)
         self.strategy.setEnabled(True)
 
