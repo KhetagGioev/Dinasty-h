@@ -277,6 +277,7 @@ class MainWindow(QMainWindow):
             self._active = True
             self.strategy.setEnabled(False)
             self.power.setText("OFF")
+            self.header_pill.setText("●  ACTIVE")
             self.status.setText("ENGINE ACTIVE")
             self.hint.setText("Найден запущенный Dinasty/h DPI engine. Проверяю доступность сайтов…")
             self._check_due = time.monotonic() + 2
@@ -343,7 +344,7 @@ class MainWindow(QMainWindow):
             return
         script = self._auto_candidates[self._auto_index]
         self._auto_index += 1
-        self.status.setText(f"АВТОПОДБОР {self._auto_index}/{len(self._auto_candidates)}")
+        self.status.setText(f"AUTO SELECT {self._auto_index}/{len(self._auto_candidates)}")
         self.hint.setText(f"Проверяю профиль: {script.stem}")
         self._set_service_state(None, None, "CHECKING…")
         self._launch_strategy(script)
@@ -448,7 +449,8 @@ class MainWindow(QMainWindow):
             self._active = False
             QTimer.singleShot(1200, self._start_next_auto)
             return
-        self.status.setText("ENGINE ACTIVE · ЕСТЬ ОГРАНИЧЕНИЯ")
+        self.header_pill.setText("●  LIMITED")
+        self.status.setText("ENGINE ACTIVE · LIMITED ACCESS")
         self.hint.setText("Не все проверки прошли. Попробуй другой профиль или включи Secure DNS в браузере.")
         self._check_due = time.monotonic() + 45
 
